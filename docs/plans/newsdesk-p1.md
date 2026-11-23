@@ -1,6 +1,6 @@
 # Newsdesk P1: homepage tracker and homepage-only digest
 
-**Status:** not started
+**Status:** in progress. Steps 1–7 are done; step 8 (render the digest) is next.
 **Decisions:** `DECISIONS.md` (rounds 1–4, 23 Nov 2026) and [ADR 0001](../adr/0001-newsdesk-serverless-on-aws-with-sqlite-in-s3.md)
 **Later phases:** [newsdesk-roadmap.md](newsdesk-roadmap.md)
 
@@ -19,7 +19,7 @@ A Lambda function snapshots the ECO homepage every 2 hours and records arrivals.
 
 Each step ends on its completion criterion. Steps 1–8 run entirely locally; steps 9–11 involve AWS and Josh.
 
-- [ ] **1. Scaffold `newsdesk/`.**
+- [x] **1. Scaffold `newsdesk/`.**
   - Set up a uv project on Python 3.13 with a `src/newsdesk/` package.
   - Add a `newsdesk` command-line entry point and a `tests/` folder.
   - Runtime dependencies: `requests`, `beautifulsoup4` (use the `html.parser` backend, which is pure Python and keeps Lambda packaging simple), `boto3` and `jinja2`. Dev dependency: `pytest`.
@@ -27,7 +27,7 @@ Each step ends on its completion criterion. Steps 1–8 run entirely locally; st
 
   *Done when* `uv run newsdesk --help` and `uv run pytest` both run.
 
-- [ ] **2. Capture fixtures.**
+- [x] **2. Capture fixtures.**
   - Save the live homepage HTML, trimmed to the `home__blocks-grid` element, as `tests/fixtures/homepage_<date>.html`.
   - From it, make edited variants:
     - the promo card shown, with 12 article cards
@@ -39,7 +39,7 @@ Each step ends on its completion criterion. Steps 1–8 run entirely locally; st
 
   *Done when* every variant is in `tests/fixtures/` with a one-line comment at its top saying what was changed.
 
-- [ ] **3. Parse the layout (test first).**
+- [x] **3. Parse the layout (test first).**
   - Turn the HTML into a snapshot of 16 cards. Each card has its number and kind (article, Data Hub, homepage chart, Magazine or promo), plus its URL and title.
   - Each article gets its position.
   - The chart card also records its chart ID and the ECO article it links to.
@@ -50,20 +50,20 @@ Each step ends on its completion criterion. Steps 1–8 run entirely locally; st
 
   *Done when* the tests cover every fixture and flag a deliberately broken one.
 
-- [ ] **4. Look up articles in WordPress.**
+- [x] **4. Look up articles in WordPress.**
   - Fetch the `question` index (all published ECO articles: id, link, `date_gmt`, `modified_gmt`, title) and cache it in the database.
   - Refresh it on the first collect of each day, and again whenever a snapshot contains an article URL the cache doesn't know.
   - Match articles by link, not by the API's `slug` field (see `backend/UPDATING.md`).
 
   *Done when* every article in the live snapshot resolves to a post ID and a publish date.
 
-- [ ] **5. Count working days.**
+- [x] **5. Count working days.**
   - Fetch the England and Wales bank holidays from `https://www.gov.uk/bank-holidays.json` and cache them in the database. If the fetch fails, use the last cached copy.
   - Provide `working_days_between(a, b)`.
 
   *Done when* tests cover a normal week, a weekend (Friday to Monday is one working day), Christmas and the Easter weekend.
 
-- [ ] **6. Detect arrivals and measure staleness (test first).**
+- [x] **6. Detect arrivals and measure staleness (test first).**
   - Compare each snapshot with the previous good one.
     - An ECO article that wasn't anywhere on the homepage before is an arrival.
     - It's a new article if it was published within the previous 7 days, and a re-post otherwise.
@@ -77,7 +77,7 @@ Each step ends on its completion criterion. Steps 1–8 run entirely locally; st
 
   *Done when* the tests cover each fixture transition, and the bootstrap figures for the live homepage match a manual check.
 
-- [ ] **7. Store state and archive raw pages.**
+- [x] **7. Store state and archive raw pages.**
   - Keep all state in one SQLite file: snapshots, cards, articles, arrivals, bank holidays and sent digests.
   - Sync the file with S3 as ADR 0001 describes: download it, write it back with `IfMatch` set to the downloaded copy's ETag (`IfNoneMatch='*'` the first time), and fail loudly if that conditional write is rejected.
   - Archive every fetched homepage as gzip under `raw/homepage/YYYY/MM/DD/HHMM.html.gz`.
@@ -142,9 +142,10 @@ Each step ends on its completion criterion. Steps 1–8 run entirely locally; st
 - **Cards** are elements in `.home__blocks-grid` carrying `home__blocks-item-N`. The Data Hub card's classes say `custom-count-2` instead, and some article cards sit inside `home__blocks-item-group` wrappers.
 - **Card 1:** the lead article (`--style1`). Its category label reads "New Post", which is the site's label only; the Newsdesk classifies by publish date.
 - **Card 2:** the Data Hub (`a.home__events`, linking to `/explore`).
-- **Card 5:** the homepage chart (`--style5`, with `.home-pinned-chart` and `data-chart-id`). It links to an ECO article. On 23 Nov this was chart 35250, "UK GDP growth by sector", a `user-charts` post created on 12 Nov 2026 (`/wp-json/wp/v2/user-charts/<id>`).
-- **Card 7:** Magazine. Its label reads "MAGAZINE" and it links to a magazine page, not a `question` post.
-- **Every other card** on 23 Nov was an ECO article: 13 article cards, with the promo card off. When the promo card is on, it sits below the Data Hub card and pushes the articles down, leaving 12. Its markup hasn't been seen: it wasn't in about 100 Wayback snapshots.
+- **Card 5:** the homepage chart (`--style5`, with `.home-pinned-chart` and `data-chart-id`). Each chart is a `user-charts` post (`/wp-json/wp/v2/user-charts/<id>`). On the morning of 23 Nov it was chart 35250, "UK GDP growth by sector", created on 12 Nov. At 13:12 GMT it changed to chart 35271, "UK employers are hiring less often than before the pandemic", and the card now links to `/explore` (the Data Hub) rather than to an ECO article. The Newsdesk records the card's link, and records an ECO article only when the link is one.
+- **Card 7:** Magazine. It uses the article card's template, but its label is a plain `<span>` reading "MAGAZINE" and it links to a magazine page, not a `question` post.
+- **Article cards** have a `span.primary-category` label, except card 1, whose label is a plain "New Post". The Newsdesk relies on this to tell articles from hand-set cards like Magazine.
+- **Every other card** on 23 Nov was an ECO article: 13 article cards, with the promo card off. When the promo card is on, it sits below the Data Hub card and pushes the articles down, leaving 12. Its markup hasn't been seen: it wasn't in about 100 Wayback snapshots. The test fixture guesses it looks like the Magazine card. If the real one is read as an article card instead, the snapshot is flagged because its link isn't an ECO article.
 - **Caching:** Cloudflare caches the page for about 10 minutes, which is fine at a 2-hour interval.
 - **Requests:** send browser-like headers (`User-Agent`, `Accept`, `Accept-Language: en-GB`). If requests from AWS get blocked, ask Josh: the Growth Lab research pipeline's proxies, or a Cloudflare rule, can fix it.
 
@@ -159,8 +160,12 @@ Each step ends on its completion criterion. Steps 1–8 run entirely locally; st
 These are proposed values not yet confirmed by Josh. Confirm them at step 8.
 - **New-articles light:** green at 3 or more in 7 days, amber at 1–2, red at 0.
 - **Bank holidays:** no digest is sent on a bank holiday.
+- **New articles in 7 days** counts the new articles that *arrived* in the last 7 days, each once. Until tracking is 7 days old, it adds those already on the homepage at the first snapshot, marked as an estimate.
+- **"Within 7 days"** means within 7 × 24 hours, for both new-article arrivals and the count above.
+- **Lead article:** before the lead has changed under tracking, its time at position 1 is estimated from its latest publish or modified date, like homepage staleness.
 
 ## Progress notes
 
 - 2026-11-23: plan written at the end of scoping. Nothing built yet.
 - 2026-11-23: Josh installed the SAM CLI and AWS CLI and set up credentials (step 10, items 1–2). The AWS skills are installed, and so is the `aws-mcp` server (`claude mcp list` shows it connected); its tools appear in sessions started after the install. `.worktreeinclude` copies `writing_guide.md` and `.env` into new worktrees.
+- 2026-11-23: steps 1–7 done on branch `newsdesk-p1`, not yet committed. 80 offline tests pass. `uv run newsdesk collect --local` snapshots the live homepage, resolves all 13 articles in WordPress and prints the status. On 23 Nov that read: homepage red (7 working days since 12 Nov), chart green (changed today), no new articles in 7 days, and the lead flagged at 7 working days, all estimates. A manual check agreed: no `question` post was published after 08:00 or modified after 14:25 on 12 Nov, and the Wayback Machine has no November captures to check against. Josh agreed the test seams: `parse_homepage`, `detect_arrivals` and `homepage_status`. Added `tzdata` as a dependency, so UK dates work even if the Lambda image lacks zone data. Two raw archive files share a name if two runs fall in the same minute; only manual runs can do that. Next: step 8, then confirm the open defaults with Josh. Nothing blocked.

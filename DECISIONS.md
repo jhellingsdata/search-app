@@ -2,6 +2,10 @@
 
 One line per decision, newest first. Hard-to-reverse decisions also get an ADR in [`docs/adr/`](docs/adr/), linked from their line. Domain terms are defined in [`GLOSSARY.md`](GLOSSARY.md).
 
+## 2026-11-23: Newsdesk P1 build
+
+- **Test seams:** the test-first parts of P1 are tested through three functions: `parse_homepage` (HTML to snapshot), `detect_arrivals` (two snapshots to arrivals) and `homepage_status` (history to the status figures). Tests feed them saved fixtures, with no network or database.
+
 ## 2026-11-23: Newsdesk scoping (round 4, final)
 
 - **Digest layout:** the subject line carries the day's status, e.g. "ECO digest Tue 24 Nov: homepage red (3 days), 5 re-post ideas". The sections run in this order:

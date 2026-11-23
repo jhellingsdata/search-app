@@ -48,6 +48,9 @@ The ECO article at position 1, shown in the first, largest card.
 The homepage as seen at one moment.
 _Avoid_: scrape, capture
 
+**Flagged snapshot**:
+A snapshot that doesn't look the way the homepage should, such as one without 16 cards: possibly a sign that the site's markup has changed. It's kept, but arrivals are only detected between snapshots that aren't flagged.
+
 **Arrival**:
 An ECO article appearing in an article card when it wasn't on the homepage in the previous snapshot. An article moving between cards is not an arrival.
 
