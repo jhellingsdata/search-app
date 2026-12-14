@@ -1,0 +1,172 @@
+{#- The digest email. Email clients ignore most CSS, so layout is tables and every style is inline. -#}
+{#- ECO fonts (Circular Std; Spectral for titles) and colours, from EconomicsObservatory/ECOvisualisations. -#}
+{% set font = "'Circular Std',Helvetica,Arial,sans-serif" %}
+{% set serif = "Spectral,Georgia,'Times New Roman',serif" %}
+{% set ink = "#122b39" %}{# ECO dark-blue #}
+{% set ink2 = "#676a86" %}{# ECO gray #}
+{% set hairline = "#dcdde3" %}
+{% set page = "#f4f4f6" %}
+{% set badge = "#eb5c2e" %}{# ECO orange #}
+{% set lights = {"green": ("#00a767", "Green"), "amber": ("#f4c245", "Amber"), "red": ("#e6224b", "Red")} %}
+
+{% macro days(count) %}{{ "working day" if count == 1 else "working days" }}{% endmacro %}
+
+{% macro star(estimated) %}{% if estimated %}*{% endif %}{% endmacro %}
+
+{% macro tile(name, light, value, unit, estimated) %}
+<td width="33%" valign="top" style="padding:12px 14px;border:1px solid {{ hairline }};border-top:4px solid {{ lights[light][0] }};font-family:{{ font }};">
+  <div style="font-size:12px;line-height:16px;color:{{ ink2 }};">{{ name }}</div>
+  <div style="font-size:28px;line-height:34px;font-weight:700;color:{{ ink }};">{{ value }}{{ star(estimated) }}</div>
+  <div style="font-size:12px;line-height:16px;color:{{ ink2 }};">{{ unit }}</div>
+  <div style="font-size:13px;line-height:18px;font-weight:700;color:{{ ink }};padding-top:8px;"><span style="color:{{ lights[light][0] }};font-size:15px;">&#9679;</span> {{ lights[light][1] }}</div>
+</td>
+{% endmacro %}
+
+{% macro cell(card, width, big=false) %}
+{% if card %}
+<td width="{{ width }}" valign="top" bgcolor="{{ card.background }}" style="background-color:{{ card.background }};padding:8px 10px;color:{{ card.ink }};font-family:{{ font }};">
+  <div style="font-size:11px;line-height:15px;">{{ card.heading }} &middot; card {{ card.number }}
+    {% if card.arrival %}&nbsp;<span style="background-color:{{ badge }};color:#ffffff;font-weight:700;font-size:10px;line-height:14px;padding:1px 5px;border-radius:3px;white-space:nowrap;">{{ "NEW" if card.arrival == "new" else "RE-POST" }}</span>{% endif %}
+  </div>
+  {% if card.title %}
+  <div style="font-size:{{ 16 if big else 13 }}px;line-height:{{ 21 if big else 17 }}px;font-weight:700;padding-top:3px;">{% if card.url %}<a href="{{ card.url }}" style="color:{{ card.ink }};text-decoration:none;">{{ card.title }}</a>{% else %}{{ card.title }}{% endif %}</div>
+  {% endif %}
+  {% if card.working_days is not none %}
+  <div style="font-size:11px;line-height:15px;padding-top:4px;">{{ card.working_days | plural("working day") }}{{ star(card.estimated) }}</div>
+  {% endif %}
+  {% if card.note %}
+  <div style="font-size:11px;line-height:15px;padding-top:4px;">{{ card.note }}</div>
+  {% endif %}
+</td>
+{% else %}
+<td width="{{ width }}"></td>
+{% endif %}
+{% endmacro %}
+
+{% macro gap(height=6) %}<tr><td height="{{ height }}" style="font-size:0;line-height:0;">&nbsp;</td></tr>{% endmacro %}
+
+{% macro stack(numbers) %}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+  {% for number in numbers %}
+  {% if not loop.first %}{{ gap() }}{% endif %}
+  <tr>{{ cell(digest.cards.get(number), "100%") }}</tr>
+  {% endfor %}
+</table>
+{% endmacro %}
+
+{% macro columns(left, middle, right) %}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+  <tr>
+    <td width="32%" valign="top">{{ stack(left) }}</td>
+    <td width="6" style="font-size:0;">&nbsp;</td>
+    {{ cell(digest.cards.get(middle), "32%") }}
+    <td width="6" style="font-size:0;">&nbsp;</td>
+    <td width="32%" valign="top">{{ stack(right) }}</td>
+  </tr>
+</table>
+{% endmacro %}
+
+{% macro full(number) %}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+  <tr>{{ cell(digest.cards.get(number), "100%") }}</tr>
+</table>
+{% endmacro %}
+
+{% macro heading(text) %}
+<div style="font-family:{{ serif }};font-size:20px;line-height:26px;font-weight:600;color:{{ ink }};padding:28px 0 10px;">{{ text }}</div>
+{% endmacro %}
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
+<title>{{ digest.subject }}</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@400;600&amp;display=swap" rel="stylesheet">
+<style>
+  /* Inside @media so Outlook for Windows, which can't load web fonts, ignores them and uses the fallbacks. */
+  @media screen {
+    {% for weight, name in [(400, "Book"), (500, "Medium"), (700, "Bold")] %}
+    @font-face { font-family: 'Circular Std'; font-weight: {{ weight }}; font-style: normal;
+      src: url('https://cdn.jsdelivr.net/gh/EconomicsObservatory/ECOvisualisations@de7a966a0f677131ec2783ba9e4a6858337ee988/guidelines/fonts/Circular/CircularStd-{{ name }}.otf') format('opentype'); }
+    {% endfor %}
+  }
+</style>
+</head>
+<body style="margin:0;padding:0;background-color:{{ page }};">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="{{ page }}" style="background-color:{{ page }};">
+<tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" width="640" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="width:100%;max-width:640px;background-color:#ffffff;">
+<tr><td style="padding:24px;font-family:{{ font }};color:{{ ink }};">
+
+  <div style="font-size:12px;line-height:16px;color:{{ ink2 }};text-transform:uppercase;letter-spacing:0.06em;">ECO digest</div>
+  <div style="font-family:{{ serif }};font-size:26px;line-height:32px;font-weight:600;padding-top:2px;">{{ "{:%A} {} {:%B}".format(digest.day, digest.day.day, digest.day) }}</div>
+  <div style="font-size:15px;line-height:22px;padding-top:12px;">{{ digest.headline }}</div>
+
+  {{ heading("Status") }}
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+    <tr>
+      {{ tile("Homepage", status.homepage.light, status.homepage.working_days, days(status.homepage.working_days) ~ " since an article arrived", status.homepage.estimated) }}
+      <td width="8" style="font-size:0;">&nbsp;</td>
+      {{ tile("Homepage chart", status.chart.light, status.chart.working_days, days(status.chart.working_days) ~ " since the chart changed", status.chart.estimated) }}
+      <td width="8" style="font-size:0;">&nbsp;</td>
+      {{ tile("New articles", status.new_articles.light, status.new_articles.count, "in the last 7 days (usually 3–5)", status.new_articles.estimated) }}
+    </tr>
+  </table>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+    {{ gap(8) }}
+    <tr><td style="padding:10px 14px;border:1px solid {{ hairline }};font-family:{{ font }};font-size:13px;line-height:19px;color:{{ ink }};">
+      {% if status.lead.flagged %}<span style="color:{{ lights.amber[0] }};font-size:15px;">&#9679;</span> <strong>Lead article due a change.</strong> {% else %}<strong>Lead article.</strong> {% endif %}
+      <a href="{{ status.lead.url }}" style="color:{{ ink }};">{{ status.lead.title }}</a> has been at position 1 {% if status.lead.working_days %}for {{ status.lead.working_days | plural("working day") }}{{ star(status.lead.estimated) }}, {% endif %}since {{ status.lead.since | short_day }}.
+    </td></tr>
+  </table>
+
+  {{ heading("Homepage map") }}
+  <div style="font-size:12px;line-height:20px;color:{{ ink2 }};padding-bottom:10px;">
+    Cards as they sit on the desktop site. Grey cards aren't articles.<br>
+    Working days on the homepage:&nbsp;
+    {% for _, label, colour, text in SHADES %}<span style="background-color:{{ colour }};color:{{ text }};padding:1px 6px;white-space:nowrap;">{{ label }}</span>{% if not loop.last %}&nbsp;{% endif %}{% endfor %}<br>
+    <span style="background-color:{{ badge }};color:#ffffff;font-weight:700;font-size:10px;padding:1px 5px;border-radius:3px;">NEW</span> and <span style="background-color:{{ badge }};color:#ffffff;font-weight:700;font-size:10px;padding:1px 5px;border-radius:3px;">RE-POST</span> mark articles that arrived {% if digest.last_sent %}since the last digest{% else %}since tracking began{% endif %}.
+  </div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+    <tr>
+      {{ cell(digest.cards.get(1), "62%", big=true) }}
+      <td width="6" style="font-size:0;">&nbsp;</td>
+      <td width="37%" valign="top">{{ stack([2, 3, 4]) }}</td>
+    </tr>
+  </table>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">{{ gap() }}</table>
+  {{ full(5) }}
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">{{ gap() }}</table>
+  {{ columns([6, 7], 8, [9, 10]) }}
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">{{ gap() }}</table>
+  {{ full(11) }}
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">{{ gap() }}</table>
+  {{ columns([12, 13], 14, [15, 16]) }}
+
+  {{ heading("New on ECO") }}
+  {% if digest.new_on_eco %}
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+    {% for item in digest.new_on_eco %}
+    <tr><td style="padding:0 0 10px;font-family:{{ font }};font-size:14px;line-height:20px;color:{{ ink }};">
+      <a href="{{ item.url }}" style="color:{{ ink }};font-weight:700;">{{ item.title }}</a><br>
+      <span style="font-size:12px;color:{{ ink2 }};">Published {{ item.published | short_day }}. {% if item.card %}At position {{ item.position }} (card {{ item.card }}).{% else %}Not on the homepage.{% endif %}</span>
+    </td></tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <div style="font-size:14px;line-height:20px;">No ECO articles were published in the last 7 days.</div>
+  {% endif %}
+
+  <div style="border-top:1px solid {{ hairline }};margin-top:28px;padding-top:12px;font-size:12px;line-height:18px;color:{{ ink2 }};">
+    {% if digest.has_estimates %}* Estimated from WordPress dates, because the Newsdesk began tracking the homepage on {{ digest.tracking_began | short_day }}.<br>{% endif %}
+    {{ digest.health }}
+  </div>
+
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>

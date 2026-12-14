@@ -18,7 +18,8 @@ CHART_PUBLISHED = {35271: datetime(2026, 11, 23, 13, 12, 18, tzinfo=UTC), 35250:
 
 def wordpress():
     posts = []
-    for name in ("question_page1_2026-11-23.json", "question_homepage_older_2026-11-23.json"):
+    for name in ("question_page1_2026-11-23.json", "question_homepage_older_2026-11-23.json",
+                 "question_new_article_2026-11-24.json"):
         posts += json.loads((FIXTURES / name).read_text())
     return by_url(parse_posts(posts))
 
@@ -89,12 +90,16 @@ def test_before_any_chart_change_chart_staleness_is_estimated_from_its_publish_d
     assert chart.estimated
 
 
+# Chart staleness: 0 on the working day the chart changes, then whole working days since the
+# change, but at least 1. Here it changed at 10:00 on Friday 27 November.
 @pytest.mark.parametrize(
     ("now", "working_days", "light"),
     [
-        (datetime(2026, 11, 30, 7, 30, tzinfo=UTC), 1, "green"),
-        (datetime(2026, 12, 1, 7, 30, tzinfo=UTC), 2, "amber"),
-        (datetime(2026, 12, 2, 7, 30, tzinfo=UTC), 3, "red"),
+        (datetime(2026, 11, 27, 18, 0, tzinfo=UTC), 0, "green"),  # the same day
+        (datetime(2026, 11, 30, 7, 30, tzinfo=UTC), 1, "green"),  # Monday: under a day, but shown as 1
+        (datetime(2026, 12, 1, 7, 30, tzinfo=UTC), 1, "green"),  # Tuesday: 1 day 21.5 hours
+        (datetime(2026, 12, 2, 7, 30, tzinfo=UTC), 2, "amber"),
+        (datetime(2026, 12, 3, 7, 30, tzinfo=UTC), 3, "red"),
     ],
 )
 def test_chart_staleness_counts_working_days_since_the_chart_changed(homepage_html, now, working_days, light):
@@ -174,3 +179,49 @@ def test_new_articles_counts_each_new_article_arriving_in_the_last_7_days_once(h
     new_articles = status(snapshots, now=now, arrivals=arrivals).new_articles
     assert (new_articles.count, new_articles.light) == (3, "green")
     assert not new_articles.estimated
+
+
+def test_each_articles_time_on_the_homepage_is_estimated_before_it_has_arrived(homepage_html):
+    on_homepage = status([parse_homepage(homepage_html(), taken_at=CAPTURED)], now=CAPTURED).on_homepage
+    sick = on_homepage["https://www.economicsobservatory.com/is-our-economy-making-us-sick-and-what-can-we-do-about-it"]
+    assert sick.since == datetime(2026, 10, 15, 7, 50, tzinfo=UTC)  # its publish date
+    assert (sick.working_days, sick.estimated) == (27, True)
+    assert len(on_homepage) == 13
+
+
+def test_an_article_that_arrived_counts_its_time_on_the_homepage_from_its_arrival(homepage_html):
+    snapshots, arrivals = with_repost_arriving(homepage_html, at=FRIDAY)
+    now = datetime(2026, 11, 30, 7, 30, tzinfo=UTC)
+    repost = status(snapshots, now=now, arrivals=arrivals).on_homepage[
+        "https://www.economicsobservatory.com/why-is-health-related-economic-inactivity-on-the-rise"
+    ]
+    assert (repost.since, repost.working_days, repost.estimated) == (FRIDAY, 1, False)
+
+
+@pytest.mark.parametrize(
+    ("now", "working_days"),
+    [
+        (datetime(2026, 11, 24, 11, 23, tzinfo=UTC), 1),  # Tuesday
+        (datetime(2026, 11, 25, 7, 30, tzinfo=UTC), 1),  # Wednesday's digest: not yet 2 whole days
+        (datetime(2026, 11, 25, 13, 30, tzinfo=UTC), 2),  # Wednesday afternoon
+    ],
+)
+def test_a_chart_changed_at_1pm_on_monday_reads_1_day_until_wednesday_afternoon(homepage_html, now, working_days):
+    chart = status([parse_homepage(homepage_html(), taken_at=CAPTURED)], now=now).chart
+    assert chart.working_days == working_days
+
+
+
+def test_an_article_out_from_behind_the_magazine_card_keeps_an_estimated_time_on_the_homepage(homepage_html):
+    # On 24 Nov post 35122 came out from behind the Magazine card. Nobody moved it, so its time on the
+    # homepage is estimated from its WordPress dates (published 30 Oct), not restarted.
+    monday = parse_homepage(homepage_html(), taken_at=CAPTURED)
+    tuesday = parse_homepage((FIXTURES / "homepage_2026-11-24.html").read_text(),
+                             taken_at=datetime(2026, 11, 24, 10, 58, tzinfo=UTC))
+    arrivals = detect_arrivals(monday, tuesday, wordpress())
+    now = datetime(2026, 11, 24, 11, 30, tzinfo=UTC)
+    productivity = status([monday, tuesday], now=now, arrivals=arrivals).on_homepage[
+        "https://www.economicsobservatory.com/have-better-data-solved-the-uks-productivity-puzzle"
+    ]
+    assert (productivity.since, productivity.working_days, productivity.estimated) == (
+        datetime(2026, 10, 30, 9, 30, tzinfo=UTC), 17, True)

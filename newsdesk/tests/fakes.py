@@ -74,3 +74,22 @@ class FakeS3:
         etag = f'"etag-{self._versions}"'
         self.objects[Bucket, Key] = (Body, etag, kwargs)
         return {"ETag": etag}
+
+
+class FakeSES:
+    """Records the emails it's asked to send."""
+
+    def __init__(self):
+        self.sent = []
+
+    def send_email(self, **message):
+        self.sent.append(message)
+        return {"MessageId": f"message-{len(self.sent)}"}
+
+
+class FakeSSM:
+    def __init__(self, parameters: dict):
+        self.parameters = parameters
+
+    def get_parameter(self, Name):
+        return {"Parameter": {"Name": Name, "Value": self.parameters[Name]}}

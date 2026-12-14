@@ -1,0 +1,37 @@
+{#- The digest email's plain-text version: the same sections as the HTML, in the same order. -#}
+{% macro star(estimated) %}{% if estimated %}*{% endif %}{% endmacro %}
+{{ digest.subject }}
+
+{{ digest.headline }}
+
+
+STATUS
+
+Homepage: {{ status.homepage.light | title }}. {{ status.homepage.working_days | plural("working day") }}{{ star(status.homepage.estimated) }} since an article arrived.
+Homepage chart: {{ status.chart.light | title }}. {{ status.chart.working_days | plural("working day") }}{{ star(status.chart.estimated) }} since the chart changed.
+New articles: {{ status.new_articles.light | title }}. {{ status.new_articles.count }}{{ star(status.new_articles.estimated) }} in the last 7 days (usually 3–5).
+{% if status.lead.flagged %}Lead article due a change{% else %}Lead article{% endif %}: {{ status.lead.title }}, at position 1 {% if status.lead.working_days %}for {{ status.lead.working_days | plural("working day") }}{{ star(status.lead.estimated) }}, {% endif %}since {{ status.lead.since | short_day }}.
+
+
+HOMEPAGE MAP
+
+{% for number, card in digest.cards | dictsort %}
+Card {{ number }}: {{ card.heading }}{% if card.title %}: {{ card.title }}{% endif %}{% if card.working_days is not none %} ({{ card.working_days | plural("working day") }}{{ star(card.estimated) }}){% endif %}{% if card.arrival %} [{{ "NEW" if card.arrival == "new" else "RE-POST" }}]{% endif %}{% if card.note %}. {{ card.note }}{% endif %}
+
+{% endfor %}
+
+NEW ON ECO
+
+{% for item in digest.new_on_eco %}
+{{ item.title }}
+  Published {{ item.published | short_day }}. {% if item.card %}At position {{ item.position }} (card {{ item.card }}).{% else %}Not on the homepage.{% endif %}
+
+  {{ item.url }}
+{% else %}
+No ECO articles were published in the last 7 days.
+{% endfor %}
+
+
+{% if digest.has_estimates %}* Estimated from WordPress dates, because the Newsdesk began tracking the homepage on {{ digest.tracking_began | short_day }}.
+{% endif %}
+{{ digest.health }}

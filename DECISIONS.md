@@ -2,6 +2,16 @@
 
 One line per decision, newest first. Hard-to-reverse decisions also get an ADR in [`docs/adr/`](docs/adr/), linked from their line. Domain terms are defined in [`GLOSSARY.md`](GLOSSARY.md).
 
+## 2026-11-24: Newsdesk P1 digest review
+
+- **New-articles light:** green at 3 or more new articles in 7 days, amber at 1–2, red at none. To adjust after deploying if needed.
+- **Bank holidays:** no digest on a bank holiday in England and Wales; the next digest covers the gap. Bank holidays come from GOV.UK's bank holidays API (`https://www.gov.uk/bank-holidays.json`).
+- **Positions follow WordPress:** a site bug makes the Magazine card hide the article at position 5 rather than pushing it down. Until ECO's developers fix it, the Newsdesk numbers positions as editors set them, so the article cards skip position 5.
+- **Chart staleness counts whole working days:** 0 on the working day the chart changes; after that, whole working days since the change, but at least 1. A chart changed at 13:00 on Monday reads 1 until 13:00 on Wednesday, then 2. Homepage staleness still counts working days by date: an article posted at any time yesterday reads 1 day in the morning digest.
+- **Articles coming out of hiding:** while the Magazine card bug lasts, an article that appears beside the Magazine card just as its neighbour on the other side disappears has come out from behind it. It isn't an arrival and gets no badge, and its time on the homepage is estimated from its WordPress dates. A deliberate re-post placed exactly there at that moment would be missed; that's accepted as rare.
+- **Asking ECO's developers:** fix the Magazine card bug. Exposing each article's homepage position in the REST API (ideally with when an editor last set it) would help more than tying it to the modified date.
+- **Digest style:** the digest uses ECO's fonts (Circular Std, with Spectral for titles) and colours from the ECOvisualisations guidelines, not a generic palette.
+
 ## 2026-11-23: Newsdesk P1 build
 
 - **Test seams:** the test-first parts of P1 are tested through three functions: `parse_homepage` (HTML to snapshot), `detect_arrivals` (two snapshots to arrivals) and `homepage_status` (history to the status figures). Tests feed them saved fixtures, with no network or database.

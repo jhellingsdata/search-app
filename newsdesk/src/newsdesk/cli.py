@@ -7,8 +7,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from newsdesk.collect import CollectResult, collect
+from newsdesk.digest import build_digest, is_digest_day, render_html, render_text
 from newsdesk.http import browser_session
 from newsdesk.storage import LocalArchive, local_store
+from newsdesk.workdays import current_bank_holidays
 
 # newsdesk/local/ (gitignored): the local database and raw archive.
 LOCAL_DIR = Path(__file__).resolve().parents[2] / "local"
@@ -25,6 +27,13 @@ def build_parser() -> argparse.ArgumentParser:
         "--local",
         action="store_true",
         help=f"keep the database and raw pages in {LOCAL_DIR} instead of S3",
+    )
+    digest_parser = commands.add_parser("digest", help="run a collect, then build the digest")
+    digest_parser.add_argument("--local", action="store_true", help=f"use the database in {LOCAL_DIR}")
+    digest_parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help=f"write the email to {LOCAL_DIR}/digest-<date>.html (and .txt) instead of sending it",
     )
     return parser
 
@@ -63,13 +72,29 @@ def main(argv: list[str] | None = None) -> int:
     if args.command is None:
         parser.print_help()
         return 0
+    if not args.local:
+        # ADR 0001: only the Lambda function writes the database in S3.
+        print("Only the deployed function writes to S3. Use --local to run locally.", file=sys.stderr)
+        return 2
     if args.command == "collect":
-        if not args.local:
-            # ADR 0001: only the Lambda function writes the database in S3.
-            print("Only the deployed function writes to S3. Use --local to run locally.", file=sys.stderr)
-            return 2
         with local_store(LOCAL_DIR / "newsdesk.db") as store:
             result = collect(store, browser_session(), LocalArchive(LOCAL_DIR), datetime.now(UTC))
         print(_describe(result))
+        return 0
+    if args.command == "digest":
+        if not args.dry_run:
+            print("Sending isn't built yet: it comes with the SES setup. Use --dry-run.", file=sys.stderr)
+            return 2
+        session, now = browser_session(), datetime.now(UTC)
+        with local_store(LOCAL_DIR / "newsdesk.db") as store:
+            print(_describe(collect(store, session, LocalArchive(LOCAL_DIR), now)))
+            bank_holidays = current_bank_holidays(store, session, now)
+            digest = build_digest(store, now, bank_holidays)
+        if not is_digest_day(now, bank_holidays):
+            print("\nToday isn't a working day, so a real digest run would send nothing.")
+        html_path, text_path = LOCAL_DIR / f"digest-{digest.day}.html", LOCAL_DIR / f"digest-{digest.day}.txt"
+        html_path.write_text(render_html(digest))
+        text_path.write_text(render_text(digest))
+        print(f"\nSubject: {digest.subject}\nWrote {html_path}\nand {text_path}")
         return 0
     return 0

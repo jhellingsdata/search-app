@@ -1,0 +1,15 @@
+# SAM deploy settings. No email addresses here: they live in SSM Parameter Store (see template.yaml).
+version = 0.1
+
+[default.global.parameters]
+stack_name = "newsdesk"
+region = "eu-west-2"
+
+[default.validate.parameters]
+lint = true
+
+[default.deploy.parameters]
+capabilities = "CAPABILITY_IAM"
+confirm_changeset = true
+resolve_s3 = true
+s3_prefix = "newsdesk"

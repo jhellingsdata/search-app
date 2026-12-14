@@ -3,7 +3,7 @@
 import logging
 from datetime import date, datetime, timedelta
 
-from newsdesk.clock import uk_date
+from newsdesk.clock import UK, uk_date
 from newsdesk.http import TIMEOUT
 
 BANK_HOLIDAYS_URL = "https://www.gov.uk/bank-holidays.json"
@@ -24,6 +24,21 @@ def working_days_between(start: date, end: date, bank_holidays: set[date]) -> in
     return sum(
         is_working_day(start + timedelta(days=n), bank_holidays) for n in range(1, (end - start).days + 1)
     )
+
+
+def whole_working_days_between(start: datetime, end: datetime, bank_holidays: set[date]) -> int:
+    """Complete 24-hour stretches of working-day time between two moments, in UK wall-clock time.
+    Monday 13:00 to Wednesday 07:30 is 1; to Wednesday 13:00 is 2."""
+    start, end = start.astimezone(UK).replace(tzinfo=None), end.astimezone(UK).replace(tzinfo=None)
+    working = timedelta()
+    day = start.date()
+    while day <= end.date():
+        if is_working_day(day, bank_holidays):
+            day_start = datetime.combine(day, datetime.min.time())
+            overlap = min(end, day_start + timedelta(days=1)) - max(start, day_start)
+            working += max(overlap, timedelta())
+        day += timedelta(days=1)
+    return working // timedelta(days=1)
 
 
 def current_bank_holidays(store, session, now: datetime) -> set[date]:

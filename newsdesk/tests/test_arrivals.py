@@ -1,4 +1,5 @@
 import json
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 from conftest import FIXTURES
@@ -15,7 +16,8 @@ MADE_UP_URL = ECO + "what-did-the-autumn-budget-mean-for-households"
 def wordpress(*extra: Article) -> dict[str, Article]:
     """The articles the fixtures refer to, plus any made-up ones a test needs."""
     posts = []
-    for name in ("question_page1_2026-11-23.json", "question_homepage_older_2026-11-23.json"):
+    for name in ("question_page1_2026-11-23.json", "question_homepage_older_2026-11-23.json",
+                 "question_new_article_2026-11-24.json"):
         posts += json.loads((FIXTURES / name).read_text())
     return by_url([*parse_posts(posts), *extra])
 
@@ -74,4 +76,23 @@ def test_an_article_that_leaves_and_comes_back_is_an_arrival(homepage_html):
     articles = wordpress(made_up_article(published=AFTER - timedelta(hours=3)))
     [arrival] = arrivals(homepage_html, "", articles, before="_new_article")
     assert arrival.post_id == 34949
-    assert (arrival.position, arrival.kind) == (13, "repost")
+    assert (arrival.position, arrival.card, arrival.kind) == (14, 16, "repost")
+
+
+
+# The Magazine card hides the article at position 5 (a site bug). On 24 Nov a new article at
+# position 1 pushed the Suez article (position 4) behind it, and brought post 35122 out at card 8.
+
+MONDAY = parse_homepage((FIXTURES / "homepage_2026-11-23.html").read_text(), taken_at=BEFORE)
+TUESDAY = parse_homepage((FIXTURES / "homepage_2026-11-24.html").read_text(), taken_at=datetime(2026, 11, 24, 10, 58, tzinfo=UTC))
+
+
+def test_an_article_coming_out_from_behind_the_magazine_card_is_not_an_arrival():
+    assert [(a.post_id, a.kind, a.position) for a in detect_arrivals(MONDAY, TUESDAY, wordpress())] == [(35276, "new", 1)]
+
+
+def test_an_article_pulled_back_into_view_above_the_magazine_card_is_not_an_arrival():
+    # Run backwards: the Suez article comes back into view at card 6, and the article that had
+    # dropped off the bottom comes back at card 16, which is an arrival.
+    backwards = detect_arrivals(TUESDAY, replace(MONDAY, taken_at=TUESDAY.taken_at + timedelta(hours=2)), wordpress())
+    assert [(a.post_id, a.card) for a in backwards] == [(34949, 16)]

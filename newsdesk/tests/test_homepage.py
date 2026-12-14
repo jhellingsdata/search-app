@@ -37,11 +37,21 @@ LIVE_ARTICLES = [
 ]
 
 
+# Positions as editors set them in WordPress. A site bug makes the Magazine card (card 7) hide
+# the article at position 5, so the article cards skip it.
+LIVE_POSITIONS = [1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+
+
 def test_live_homepage_articles_in_position_order(homepage_html):
     articles = parse_homepage(homepage_html()).articles
     assert [(a.position, a.number, a.url) for a in articles] == [
-        (position, number, url) for position, (number, url) in enumerate(LIVE_ARTICLES, start=1)
+        (position, number, url) for position, (number, url) in zip(LIVE_POSITIONS, LIVE_ARTICLES)
     ]
+
+
+def test_the_magazine_card_records_the_position_it_hides(homepage_html):
+    magazine = parse_homepage(homepage_html()).cards[6]
+    assert (magazine.number, magazine.kind, magazine.position) == (7, "magazine", 5)
 
 
 def test_article_cards_record_their_titles(homepage_html):
@@ -78,9 +88,21 @@ def test_promo_card_is_recorded_with_its_link_and_leaves_12_articles(homepage_ht
     snapshot = parse_homepage(homepage_html("_promo"))
     promo = snapshot.cards[2]
     assert (promo.number, promo.kind) == (3, "promo")
-    assert promo.url == ECO + "playfair-prize-2027"
+    assert promo.url == "https://www.playfairprize.com"
     assert len(snapshot.articles) == 12
     assert (snapshot.articles[1].number, snapshot.articles[1].url) == (4, LIVE_ARTICLES[1][1])
+
+
+def test_a_card_linking_off_the_eco_site_is_a_promo_even_if_styled_like_an_article(homepage_html):
+    # Give the promo card an article-style category label: its off-site link still marks it as a promo.
+    html = homepage_html("_promo").replace(
+        '<span style="color: #0070b3;">PLAYFAIR PRIZE</span>',
+        '<span class="primary-category" style="color: #0070b3;">PLAYFAIR PRIZE</span>',
+    )
+    assert 'class="primary-category" style="color: #0070b3;">PLAYFAIR PRIZE' in html
+    snapshot = parse_homepage(html)
+    assert snapshot.cards[2].kind == "promo"
+    assert snapshot.flags == ()
 
 
 def test_a_second_unrecognised_card_is_flagged(homepage_html):
@@ -95,14 +117,14 @@ def test_a_second_unrecognised_card_is_flagged(homepage_html):
     ("variant", "position", "url"),
     [
         ("_reshuffle", 1, ECO + "national-debt-and-democracy-what-has-been-the-uks-experience"),
-        ("_reshuffle", 13, ECO + "should-the-uk-government-allow-more-north-sea-drilling-for-oil-and-gas"),
+        ("_reshuffle", 14, ECO + "should-the-uk-government-allow-more-north-sea-drilling-for-oil-and-gas"),
         ("_new_article", 1, ECO + "what-did-the-autumn-budget-mean-for-households"),
-        ("_new_article", 13, ECO + "nice-work"),
+        ("_new_article", 14, ECO + "nice-work"),
         ("_repost", 4, ECO + "why-is-health-related-economic-inactivity-on-the-rise"),
-        ("_repost", 5, ECO + "what-was-the-economic-significance-of-the-1956-suez-crisis"),
+        ("_repost", 6, ECO + "what-was-the-economic-significance-of-the-1956-suez-crisis"),  # card 8
     ],
 )
 def test_edited_homepages_put_articles_in_their_new_positions(homepage_html, variant, position, url):
     articles = parse_homepage(homepage_html(variant)).articles
     assert len(articles) == 13
-    assert articles[position - 1].url == url
+    assert {a.position: a.url for a in articles}[position] == url

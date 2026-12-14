@@ -28,17 +28,17 @@ _Avoid_: slot, tile, block
 A card that always holds the same kind of content: the Data Hub card, the homepage chart card or the Magazine card.
 
 **Homepage chart**:
-The chart shown in the homepage chart card. It links to an ECO article.
+The chart shown in the homepage chart card. Editors set the card's link: the Data Hub by default, or the ECO article the chart relates to.
 _Avoid_: featured chart, pinned chart
 
 **Promo card**:
-The optional card below the Data Hub card, linking to a page of the team's choice (often the Playfair Prize). While it is shown, one fewer ECO article fits on the homepage.
+The optional card below the Data Hub card, linking to a page of the team's choice: usually the Playfair Prize, the student data journalism prize. While it is shown, one fewer ECO article fits on the homepage.
 
 **Article card**:
 A card showing an ECO article. There are 13, or 12 while the promo card is shown.
 
 **Position**:
-An ECO article's place in the order of article cards, from 1 (the lead article) down. Editors set it through each article's homepage position in WordPress.
+An ECO article's place in the order of article cards, from 1 (the lead article) down. Editors set it through each article's homepage position in WordPress. Until a site bug is fixed, the Magazine card hides whichever article is at position 5, so the article cards show positions 1–4 and 6 onwards.
 _Avoid_: rank, slot
 
 **Lead article**:
@@ -52,7 +52,7 @@ _Avoid_: scrape, capture
 A snapshot that doesn't look the way the homepage should, such as one without 16 cards: possibly a sign that the site's markup has changed. It's kept, but arrivals are only detected between snapshots that aren't flagged.
 
 **Arrival**:
-An ECO article appearing in an article card when it wasn't on the homepage in the previous snapshot. An article moving between cards is not an arrival.
+An ECO article appearing in an article card when it wasn't on the homepage in the previous snapshot. An article moving between cards is not an arrival, and nor is one coming out from behind the Magazine card (see Position).
 
 **New article**:
 An arrival whose publish date is within the previous 7 days.
@@ -68,7 +68,7 @@ Monday to Friday, excluding bank holidays in England and Wales. Staleness is cou
 Working days since the last arrival.
 
 **Chart staleness**:
-Working days since the homepage chart last changed.
+Working days since the homepage chart last changed, counted in whole working days: 0 on the day it changes, then at least 1. A chart changed at 13:00 on Monday is 1 working day old until 13:00 on Wednesday.
 
 ## News
 

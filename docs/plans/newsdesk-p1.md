@@ -1,6 +1,6 @@
 # Newsdesk P1: homepage tracker and homepage-only digest
 
-**Status:** in progress. Steps 1–7 are done; step 8 (render the digest) is next.
+**Status:** in progress. Steps 1–9 are done; step 10 (Josh's one-off setup) is next.
 **Decisions:** `DECISIONS.md` (rounds 1–4, 23 Nov 2026) and [ADR 0001](../adr/0001-newsdesk-serverless-on-aws-with-sqlite-in-s3.md)
 **Later phases:** [newsdesk-roadmap.md](newsdesk-roadmap.md)
 
@@ -85,7 +85,7 @@ Each step ends on its completion criterion. Steps 1–8 run entirely locally; st
 
   *Done when* `uv run newsdesk collect --local` builds up snapshots across repeated runs, and a test shows that a rejected conditional write raises an error.
 
-- [ ] **8. Render the digest.**
+- [x] **8. Render the digest.**
   - Write the HTML email as a Jinja2 template with inline CSS and table layout, plus a plain-text version.
   - Sections, in the order `DECISIONS.md` gives:
     1. status: three traffic lights, plus a lead-article flag
@@ -99,7 +99,7 @@ Each step ends on its completion criterion. Steps 1–8 run entirely locally; st
 
   *Done when* Josh has opened a dry-run digest built from live data and approved how it looks.
 
-- [ ] **9. Define the infrastructure.**
+- [x] **9. Define the infrastructure.**
   - Write `newsdesk/template.yaml` (SAM, region eu-west-2) containing:
     - **S3:** a private bucket with versioning on, which gives the SQLite file free backups.
     - **Lambda:** one Python 3.13 arm64 function, with reserved concurrency 1 and a 120-second timeout.
@@ -121,15 +121,17 @@ Each step ends on its completion criterion. Steps 1–8 run entirely locally; st
 - [ ] **10. [Josh] Do the one-off setup.** An agent can generate an interactive walkthrough with the `wizard` skill.
   1. ~~Install the SAM CLI: `brew install aws-sam-cli`.~~ Done 23 Nov (SAM CLI 1.174.0, AWS CLI 2.42.1).
   2. ~~Set up AWS credentials.~~ Done 23 Nov. The default profile signs in to eu-west-2, in the same account as the search API's Elastic Beanstalk environment.
-  3. Run the first `sam deploy --guided`, then confirm the SNS subscription email.
-  4. Add the DNS records from the stack outputs in Cloudflare, as DNS only (grey cloud): 3 DKIM CNAMEs, plus an MX and an SPF TXT record on `mail.newsdesk`.
-  5. Verify his own address in SES, which is in sandbox mode.
+  3. Add the CloudFormation and SSM permissions the deploy needs (listed in the README's *Deploy* section). On 26 Nov Josh's IAM user had neither, so the wizard couldn't run.
+  4. Create the three SSM parameters the stack reads, as plain `String` parameters in eu-west-2, so no address ever sits in the repo: `/newsdesk/alert-email` (alarm emails), `/newsdesk/digest-recipients` (comma-separated) and `/newsdesk/reply-to`. For example: `aws ssm put-parameter --name /newsdesk/alert-email --type String --value <address>`.
+  5. From `newsdesk/`, run `./package.sh`, then `sam deploy` (`samconfig.toml` holds the stack name, region and other settings), and confirm the SNS subscription email.
+  6. Add the DNS records from the stack outputs in Cloudflare, as DNS only (grey cloud): 3 DKIM CNAMEs, plus an MX and an SPF TXT record on `mail.newsdesk`.
+  7. Verify his own address in SES, which is in sandbox mode.
 
   *Done when* the SES console shows the domain identity as verified.
 
 - [ ] **11. Deploy and verify.**
-  1. Invoke collect by hand, and check the database and raw archive in S3.
-  2. Invoke digest by hand, and check that the email arrives and renders correctly in Outlook and Gmail.
+  1. Invoke collect by hand (`aws lambda invoke --function-name <FunctionName output> --cli-binary-format raw-in-base64-out --payload '{"run": "collect"}' out.json`), and check the database and raw archive in S3.
+  2. Invoke digest by hand (`{"run": "digest"}`), and check that the email arrives and renders correctly in Outlook and Gmail.
   3. Trip each alarm once, e.g. by pointing the function at an unreachable URL, and check that the email arrives.
   4. Watch 3 working days of scheduled runs.
 
@@ -142,24 +144,28 @@ Each step ends on its completion criterion. Steps 1–8 run entirely locally; st
 - **Cards** are elements in `.home__blocks-grid` carrying `home__blocks-item-N`. The Data Hub card's classes say `custom-count-2` instead, and some article cards sit inside `home__blocks-item-group` wrappers.
 - **Card 1:** the lead article (`--style1`). Its category label reads "New Post", which is the site's label only; the Newsdesk classifies by publish date.
 - **Card 2:** the Data Hub (`a.home__events`, linking to `/explore`).
-- **Card 5:** the homepage chart (`--style5`, with `.home-pinned-chart` and `data-chart-id`). Each chart is a `user-charts` post (`/wp-json/wp/v2/user-charts/<id>`). On the morning of 23 Nov it was chart 35250, "UK GDP growth by sector", created on 12 Nov. At 13:12 GMT it changed to chart 35271, "UK employers are hiring less often than before the pandemic", and the card now links to `/explore` (the Data Hub) rather than to an ECO article. The Newsdesk records the card's link, and records an ECO article only when the link is one.
-- **Card 7:** Magazine. It uses the article card's template, but its label is a plain `<span>` reading "MAGAZINE" and it links to a magazine page, not a `question` post.
+- **Card 5:** the homepage chart (`--style5`, with `.home-pinned-chart` and `data-chart-id`). Each chart is a `user-charts` post (`/wp-json/wp/v2/user-charts/<id>`). On the morning of 23 Nov it was chart 35250, "UK GDP growth by sector", created on 12 Nov. At 13:12 GMT it changed to chart 35271, "UK employers are hiring less often than before the pandemic". Editors set the card's link by hand: `/explore` (the Data Hub) by default, or the ECO article the chart relates to. The Newsdesk records the link, and records an ECO article only when the link is one.
+- **Card 7:** Magazine. A site bug, reported to ECO's developers on 24 Nov, makes it *hide* the article at position 5 instead of pushing it down, as the other non-article cards do. So the article cards show positions 1–4 and 6 onwards, and the hidden article reappears at card 8 when something is published or promoted above it. (On 24 Nov a new article at position 1 pushed the Suez article from position 4 into hiding, and brought post 35122 out of hiding at card 8.) The Newsdesk numbers positions as WordPress does; `MAGAZINE_HIDES_A_POSITION` in `homepage.py` switches this off once the bug is fixed. With the promo card shown, it's assumed the Magazine card hides the next position after card 6's article, which hasn't been checked. It uses the article card's template, but its label is a plain `<span>` reading "MAGAZINE" and it links to a magazine page, not a `question` post.
 - **Article cards** have a `span.primary-category` label, except card 1, whose label is a plain "New Post". The Newsdesk relies on this to tell articles from hand-set cards like Magazine.
-- **Every other card** on 23 Nov was an ECO article: 13 article cards, with the promo card off. When the promo card is on, it sits below the Data Hub card and pushes the articles down, leaving 12. Its markup hasn't been seen: it wasn't in about 100 Wayback snapshots. The test fixture guesses it looks like the Magazine card. If the real one is read as an article card instead, the snapshot is flagged because its link isn't an ECO article.
+- **Every other card** on 23 Nov was an ECO article: 13 article cards, with the promo card off. When the promo card is on, it sits below the Data Hub card (card 3) and pushes the articles down, leaving 12. It usually links to the Playfair Prize (`https://www.playfairprize.com/`), titled "Playfair prize" with the description "Student data journalism", though the team can change both. Its markup hasn't been seen: it wasn't in about 100 Wayback snapshots. The test fixture guesses it looks like the Magazine card. Any card linking off the ECO site counts as the promo card, so the guess matters only if the promo links to an ECO page.
+- **Desktop layout** (measured with Playwright at 1440 px wide on 23 Nov), in five bands from the top:
+  1. card 1 (the lead) on the left two-thirds; cards 2 (Data Hub), 3 and 4 stacked on the right
+  2. card 5 (the homepage chart), full width
+  3. three columns: cards 6 and 7 on the left, card 8 tall in the middle, cards 9 and 10 on the right
+  4. card 11, a full-width strip
+  5. three columns: cards 12 and 13, card 14 tall, cards 15 and 16
 - **Caching:** Cloudflare caches the page for about 10 minutes, which is fine at a 2-hour interval.
 - **Requests:** send browser-like headers (`User-Agent`, `Accept`, `Accept-Language: en-GB`). If requests from AWS get blocked, ask Josh: the Growth Lab research pipeline's proxies, or a Cloudflare rule, can fix it.
 
 ### WordPress
 
 - ECO articles are the `question` post type: `/wp-json/wp/v2/question?per_page=100&_fields=id,link,date_gmt,modified_gmt,title`, about 12 pages.
-- Re-posts keep their original publish date. Changing an article's homepage position bumps its `modified_gmt`, which is why the bootstrap in step 6 can use it.
+- Re-posts keep their original publish date. Changing an article's homepage position bumps its `modified_gmt`, which is why the bootstrap in step 6 can use it. Articles that shift because another one moved are not edited, so their `modified_gmt` stays the same (see the Magazine card bug under *Homepage markup*).
 - Use `date_gmt` rather than `date`, which is in site local time.
 
 ### Open defaults
 
-These are proposed values not yet confirmed by Josh. Confirm them at step 8.
-- **New-articles light:** green at 3 or more in 7 days, amber at 1–2, red at 0.
-- **Bank holidays:** no digest is sent on a bank holiday.
+These are proposed values not yet confirmed by Josh. Confirm them at step 8. (Josh confirmed the new-articles light and the bank-holiday rule on 24 Nov; they're in `DECISIONS.md`.)
 - **New articles in 7 days** counts the new articles that *arrived* in the last 7 days, each once. Until tracking is 7 days old, it adds those already on the homepage at the first snapshot, marked as an estimate.
 - **"Within 7 days"** means within 7 × 24 hours, for both new-article arrivals and the count above.
 - **Lead article:** before the lead has changed under tracking, its time at position 1 is estimated from its latest publish or modified date, like homepage staleness.
@@ -169,3 +175,32 @@ These are proposed values not yet confirmed by Josh. Confirm them at step 8.
 - 2026-11-23: plan written at the end of scoping. Nothing built yet.
 - 2026-11-23: Josh installed the SAM CLI and AWS CLI and set up credentials (step 10, items 1–2). The AWS skills are installed, and so is the `aws-mcp` server (`claude mcp list` shows it connected); its tools appear in sessions started after the install. `.worktreeinclude` copies `writing_guide.md` and `.env` into new worktrees.
 - 2026-11-23: steps 1–7 done on branch `newsdesk-p1`, not yet committed. 80 offline tests pass. `uv run newsdesk collect --local` snapshots the live homepage, resolves all 13 articles in WordPress and prints the status. On 23 Nov that read: homepage red (7 working days since 12 Nov), chart green (changed today), no new articles in 7 days, and the lead flagged at 7 working days, all estimates. A manual check agreed: no `question` post was published after 08:00 or modified after 14:25 on 12 Nov, and the Wayback Machine has no November captures to check against. Josh agreed the test seams: `parse_homepage`, `detect_arrivals` and `homepage_status`. Added `tzdata` as a dependency, so UK dates work even if the Lambda image lacks zone data. Two raw archive files share a name if two runs fall in the same minute; only manual runs can do that. Next: step 8, then confirm the open defaults with Josh. Nothing blocked.
+- 2026-11-23: step 8 built, not yet committed; waiting for Josh to approve the dry-run digest's look and settle the open defaults. `uv run newsdesk digest --local --dry-run` runs a collect, then writes `newsdesk/local/digest-<date>.html` and `.txt`. The map follows the desktop layout measured with Playwright. It shades article cards by working days on the homepage (0–4, 5–9, 10–19, 20+) with a blue ramp that passes the dataviz skill's checks, and marks arrivals since the last digest with NEW or RE-POST badges. Josh's notes from this session are in: editors set the chart card's link by hand (default `/explore`), and the promo card is card 3, usually linking to playfairprize.com. Any card linking off the ECO site now counts as the promo card. Sending without `--dry-run` isn't built: it comes with the SES setup. 92 tests pass.
+- 2026-11-24: Josh reviewed the first digest. Done since, not yet committed:
+  - Positions are numbered as in WordPress, because the Magazine card hides position 5; `MAGAZINE_HIDES_A_POSITION` switches this off when the site bug is fixed.
+  - Josh confirmed the new-articles light and the bank-holiday rule. `is_digest_day` holds the rule, and the dry run reports when a real run would skip.
+  - The digest now uses ECO turquoise shading, ECO status colours and ECO fonts. Circular Std comes from the ECOvisualisations repo through jsDelivr, pinned to a commit; Spectral comes from Google Fonts. Both fall back to Helvetica/Arial and Georgia.
+  - Today's dry run shows the new article at position 1, and a false RE-POST at position 6: the article the Magazine card had hidden, brought into view.
+
+  Next: Josh to choose how to handle articles leaving and re-entering hiding (rule proposed in conversation), confirm the three remaining open defaults, and approve the restyled digest; then tick step 8. 97 tests pass.
+- 2026-11-24 (later): steps 8 and 9 done, not yet committed. Josh approved the restyled digest.
+  - Chart staleness now counts whole working days, with a minimum of 1 after the change day.
+  - Articles coming out from behind the Magazine card are no longer arrivals; their time on the homepage is estimated from WordPress dates.
+  - Step 9: `template.yaml` passes `sam validate --lint`, and `package.sh` builds an 18 MB arm64 zip without Docker. `handler.py` runs collect or digest against S3, sends through SES and writes CloudWatch metrics as log lines. Addresses come from SSM (`/newsdesk/*`), so step 10 now starts by creating three parameters.
+  - `newsdesk/README.md` written. 117 tests pass.
+  - cfn-guard security checks haven't run: the tool isn't installed.
+
+  Next: step 10 (Josh's one-off setup), then step 11.
+
+- 2026-11-24 (evening): Josh confirmed homepage staleness keeps counting by date (`DECISIONS.md`). A step 10 wizard is at `newsdesk/local/setup-wizard.sh` (gitignored, so it's on Josh's machine only). It checks the account, sets the SSM parameters, builds and deploys, then waits on the SNS confirmation, the Cloudflare records, SES domain verification and recipient verification. Re-running it picks up where it left off.
+
+  Next: Josh runs the wizard; then step 11.
+- 2026-11-26: Josh couldn't run the step 10 wizard. A read-only check found nothing deployed yet (no stack, no SES identity; SES in sandbox; Lambda concurrency fine), and Josh's IAM user lacks CloudFormation and SSM permissions. A scoped policy is at `newsdesk/local/newsdesk-deploy-policy.json` (gitignored) and the requirement is in the README. Josh is doing step 10 by hand.
+
+  Next: add the policy, then steps 10.4–10.7, then step 11. Steps 8–9 are still uncommitted.
+- 2026-12-14: checked after a three-week pause.
+  - Step 10 hadn't got past item 3. Nothing is deployed: there's no `newsdesk` stack and no SES identity (SES is still in sandbox), and `newsdesk.economicsobservatory.com` has no DNS records. Josh's IAM user still can't create the stack or the `/newsdesk/*` parameters.
+  - The code still works: 117 tests pass, `sam validate --lint` passes, and a local collect read today's live homepage cleanly (16 cards, 13 articles; the chart has been 35271 since 23 Nov).
+  - Steps 8–9 are still uncommitted, and `newsdesk-p1` hasn't been pushed.
+
+  Next: commit and push the branch, add the deploy policy (10.3), then 10.4–10.7 and step 11.

@@ -3,10 +3,10 @@
 from dataclasses import dataclass
 from datetime import date, datetime
 
-from newsdesk.arrivals import NEW_ARTICLE_WINDOW, Arrival
+from newsdesk.arrivals import NEW_ARTICLE_WINDOW, Arrival, came_out_of_hiding
 from newsdesk.clock import uk_date
 from newsdesk.homepage import Snapshot
-from newsdesk.workdays import working_days_between
+from newsdesk.workdays import whole_working_days_between, working_days_between
 from newsdesk.wordpress import Article
 
 LEAD_FLAG_WORKING_DAYS = 3  # flag a lead article that has stayed this many working days or more
@@ -49,27 +49,36 @@ class NewArticles:
 
 
 @dataclass(frozen=True)
+class OnHomepage:
+    since: datetime  # when the article arrived on the homepage
+    working_days: int
+    estimated: bool
+
+
+@dataclass(frozen=True)
 class Status:
     homepage: Staleness
     chart: Staleness
     lead: Lead
     new_articles: NewArticles
+    on_homepage: dict[str, OnHomepage]  # how long each article on the homepage has been there, by URL
 
 
 def _homepage_light(working_days: int) -> str:
     return "green" if working_days == 0 else "amber" if working_days == 1 else "red"
 
 
-def _estimate(history: History, urls: list[str]) -> datetime:
-    """Bootstrap estimate of when these articles last arrived or moved: their latest publish or
-    modified date (editors changing an article's homepage position bumps its modified date).
+def _estimate(history: History, urls: list[str], seen_at: datetime | None = None) -> datetime:
+    """Estimate of when these articles last arrived or moved, for times the snapshots can't show:
+    their latest publish or modified date (editors changing an article's homepage position bumps
+    its modified date).
 
-    Dates after the first snapshot are ignored: they're later edits, not arrivals or moves, which
-    would have been seen.
+    Dates after `seen_at` (by default, the first snapshot) are ignored: they're later edits, not
+    arrivals or moves, which would have been seen.
     """
-    tracking_began = history.snapshots[0].taken_at
+    seen_at = seen_at or history.snapshots[0].taken_at
     articles = [history.articles[url] for url in urls]
-    return max(d for a in articles for d in (a.published, a.modified) if d <= tracking_began)
+    return max(d for a in articles for d in (a.published, a.modified) if d <= seen_at)
 
 
 def _last_arrival(history: History) -> tuple[datetime, bool]:
@@ -111,6 +120,18 @@ def _lead_since(history: History) -> tuple[datetime, bool]:
     return _estimate(history, [first_led.articles[0].url]), True
 
 
+def _arrived(history: History, url: str) -> tuple[datetime, bool]:
+    """When an article on the homepage arrived there, and whether that's an estimate."""
+    first_seen = _unchanged_since(history.snapshots, lambda s: url in {card.url for card in s.articles})
+    if first_seen is history.snapshots[0]:
+        return _estimate(history, [url]), True
+    previous = history.snapshots[history.snapshots.index(first_seen) - 1]
+    if came_out_of_hiding(previous, first_seen, url):
+        # It was on the homepage all along, hidden behind the Magazine card.
+        return _estimate(history, [url], seen_at=first_seen.taken_at), True
+    return first_seen.taken_at, False
+
+
 def _new_articles(history: History, now: datetime) -> NewArticles:
     window_start = now - NEW_ARTICLE_WINDOW
     post_ids = {a.post_id for a in history.arrivals if a.kind == "new" and a.arrived_at >= window_start}
@@ -129,13 +150,19 @@ def homepage_status(history: History, now: datetime, bank_holidays: set[date]) -
     def days_since(moment: datetime) -> int:
         return working_days_between(uk_date(moment), uk_date(now), bank_holidays)
 
+    def chart_age(changed: datetime) -> int:
+        # 0 on the working day it changed; after that whole working days since the change, at least 1.
+        if days_since(changed) == 0:
+            return 0
+        return max(1, whole_working_days_between(changed, now, bank_holidays))
+
     arrival, arrival_estimated = _last_arrival(history)
     chart, chart_estimated = _chart_changed(history)
     lead_card = history.snapshots[-1].articles[0]
     lead, lead_estimated = _lead_since(history)
     return Status(
         homepage=Staleness(arrival, days_since(arrival), _homepage_light(days_since(arrival)), arrival_estimated),
-        chart=Staleness(chart, days_since(chart), _chart_light(days_since(chart)), chart_estimated),
+        chart=Staleness(chart, chart_age(chart), _chart_light(chart_age(chart)), chart_estimated),
         lead=Lead(
             url=lead_card.url,
             title=lead_card.title,
@@ -145,4 +172,9 @@ def homepage_status(history: History, now: datetime, bank_holidays: set[date]) -
             estimated=lead_estimated,
         ),
         new_articles=_new_articles(history, now),
+        on_homepage={
+            card.url: OnHomepage(since, days_since(since), estimated)
+            for card in history.snapshots[-1].articles
+            for since, estimated in [_arrived(history, card.url)]
+        },
     )

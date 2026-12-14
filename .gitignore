@@ -55,6 +55,9 @@ Thumbs.db
 newsdesk/.aws-sam/
 newsdesk/local/
 
+# Playwright MCP output (page snapshots and screenshots)
+.playwright-mcp/
+
 # Article update pipeline outputs (see backend/UPDATING.md)
 *.log
 backend/logs/

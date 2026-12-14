@@ -198,3 +198,21 @@ class Store:
             self.db.execute(
                 "INSERT OR REPLACE INTO charts (chart_id, published) VALUES (?, ?)", (chart_id, published.isoformat())
             )
+
+    def snapshot_counts_since(self, moment: datetime) -> tuple[int, int]:
+        """How many snapshots were taken after `moment`, and how many of those were flagged."""
+        total, flagged = self.db.execute(
+            "SELECT COUNT(*), COALESCE(SUM(flags != '[]'), 0) FROM snapshots WHERE taken_at > ?",
+            (moment.isoformat(),),
+        ).fetchone()
+        return total, flagged
+
+    # Digests
+
+    def last_digest_sent_at(self) -> datetime | None:
+        row = self.db.execute("SELECT MAX(sent_at) FROM digests").fetchone()
+        return _time(row[0]) if row[0] else None
+
+    def record_digest(self, sent_at: datetime, subject: str) -> None:
+        with self.db:
+            self.db.execute("INSERT INTO digests (sent_at, subject) VALUES (?, ?)", (sent_at.isoformat(), subject))

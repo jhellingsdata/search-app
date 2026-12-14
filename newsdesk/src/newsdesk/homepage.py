@@ -3,13 +3,19 @@
 import re
 from dataclasses import dataclass, replace
 from datetime import datetime
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlsplit
 
 from bs4 import BeautifulSoup
 
 from newsdesk.wordpress import normalise_url
 
 SITE = "https://www.economicsobservatory.com/"
+
+# A site bug (reported 24 Nov 2026) makes the Magazine card hide the article at the next position,
+# instead of pushing it down as the other non-article cards do. Positions are numbered as editors
+# set them in WordPress, so the Magazine card takes the hidden one. Set to False once it's fixed.
+MAGAZINE_HIDES_A_POSITION = True
+_SITE_HOSTS = {"www.economicsobservatory.com", "economicsobservatory.com"}
 
 _FIXED_CARDS = {"data_hub": "Data Hub", "chart": "homepage chart", "magazine": "Magazine"}
 
@@ -23,7 +29,7 @@ class Card:
     kind: str  # "article", "data_hub", "chart", "magazine" or "promo"
     url: str | None
     title: str | None
-    position: int | None = None  # article cards only, from 1 (the lead article)
+    position: int | None = None  # article cards, from 1 (the lead); the Magazine card's is the one it hides
     chart_id: int | None = None  # the homepage chart card only
 
 
@@ -76,6 +82,9 @@ def _card_kind(element) -> str:
     label = element.select_one(".home__blocks-item-cat")
     if label and label.get_text(strip=True).upper() == "MAGAZINE":
         return "magazine"
+    # ECO articles are on the ECO site. The promo card usually links elsewhere (the Playfair Prize).
+    if urlsplit(urljoin(SITE, element.get("href", ""))).netloc.lower() not in _SITE_HOSTS:
+        return "promo"
     # Card 1, the lead article, is labelled "New Post" rather than with its category.
     if "home__blocks-item--style1" in classes or element.select_one(".primary-category"):
         return "article"
@@ -105,7 +114,7 @@ def parse_homepage(html: str, taken_at: datetime | None = None) -> Snapshot:
     )
     position = 0
     for i, card in enumerate(cards):
-        if card.kind == "article":
+        if card.kind == "article" or (card.kind == "magazine" and MAGAZINE_HIDES_A_POSITION):
             position += 1
             cards[i] = replace(card, position=position)
     return Snapshot(cards=tuple(cards), taken_at=taken_at)

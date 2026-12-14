@@ -1,35 +1,15 @@
-import json
 from datetime import UTC, datetime, timedelta
 
-from conftest import FIXTURES
-from fakes import FakeResponse, FakeWeb
+from conftest import ECO, eco_web
 from newsdesk.collect import collect
 from newsdesk.storage import LocalArchive
 from newsdesk.store import Store
 
-ECO = "https://www.economicsobservatory.com"
 FIRST = datetime(2026, 11, 23, 16, 31, tzinfo=UTC)
 
 
-def fixture(name):
-    return (FIXTURES / name).read_text()
-
-
-def web(homepage: str) -> FakeWeb:
-    """The outside world as the collect run sees it, with the given homepage."""
-    question_index = json.loads(fixture("question_page1_2026-11-23.json"))
-    question_index += json.loads(fixture("question_homepage_older_2026-11-23.json"))
-    return FakeWeb({
-        f"{ECO}/": FakeResponse(homepage),
-        f"{ECO}/wp-json/wp/v2/question": FakeResponse(question_index, headers={"X-WP-TotalPages": "1"}),
-        f"{ECO}/wp-json/wp/v2/user-charts/35271": FakeResponse(fixture("user_chart_35271.json")),
-        f"{ECO}/wp-json/wp/v2/user-charts/35250": FakeResponse({"date_gmt": "2026-11-12T11:58:01"}),
-        "https://www.gov.uk/bank-holidays.json": FakeResponse(fixture("bank_holidays_2026-11-23.json")),
-    })
-
-
 def run(store, html, at, tmp_path):
-    return collect(store, web(html), LocalArchive(tmp_path), now=at)
+    return collect(store, eco_web(html), LocalArchive(tmp_path), now=at)
 
 
 def test_the_first_collect_records_a_snapshot_and_estimates_the_status(homepage_html, tmp_path):
