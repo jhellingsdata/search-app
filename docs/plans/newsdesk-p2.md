@@ -1,6 +1,6 @@
 # Newsdesk P2: news and re-post ideas
 
-**Status:** in progress. Step 2 is done, apart from the Guardian. Step 3 is built, and waiting for Josh's go-ahead to deploy. Step 1 is waiting on Josh. Steps 10–11 can start at any time.
+**Status:** in progress. Steps 2–3 are done and deployed (8 feeds; the Guardian is pending). Step 4 is drafted. The backend part of step 10 is done. Waiting on Josh: step 1 (the Bedrock policy and the two keys), the Guardian decision, and the review of the priority topics.
 **Decisions:** `DECISIONS.md`, especially round 2 (23 Nov 2026) and 14 Dec 2026
 **Builds on:** [newsdesk-p1.md](newsdesk-p1.md). **Later phases:** [newsdesk-roadmap.md](newsdesk-roadmap.md)
 
@@ -44,7 +44,7 @@ Each step ends on its completion criterion. Steps 2–9 run in order. Steps 10 a
 
   *Done when* tests cover every feed's fixture, a link appearing in two feeds, the 7-day cut-off and a failing feed, and `uv run newsdesk collect --local` stores items from all 10 feeds.
 
-- [ ] **3. Deploy the feed polling.** Built 14 Dec; not deployed yet. Ship step 2 straight away, so news history builds up while the summariser is written.
+- [x] **3. Deploy the feed polling.** Deployed 14 Dec. Ship step 2 straight away, so news history builds up while the summariser is written.
   - Add the source-empty alarm. A news source counts as empty when every poll in the last 24 hours failed or found no items from the last 7 days; "not modified" counts as healthy. Quiet sources such as the Bank of England don't trigger it. The run publishes how many sources are empty, and the alarm fires at 1 or more. It holds its state between collects, so a broken feed sends one email rather than one every 2 hours.
   - Add each source's state to the digest's health line.
   - Check the run still finishes well inside its timeout with 10 extra fetches.
@@ -180,3 +180,8 @@ Each step ends on its completion criterion. Steps 2–9 run in order. Steps 10 a
   - **`newsdesk/NEWS_SOURCES.md` written**, at Josh's request. It covers how each source is fetched, its quirks, the AI-crawler rules in the FT's and The Economist's `robots.txt` files, and how to avoid being blocked. A test keeps it in step with `NEWS_SOURCES`.
   - **Polite fetching:** feeds on the same site are now fetched one at a time, 1 second apart, because the FT's `robots.txt` asks for a crawl delay of 1 second.
   - **Keys:** step 1.3 now needs only the OpenRouter and Pinecone keys.
+- 2026-12-14 (night, later): **step 3 deployed.**
+  - A collect on Lambda polled all 8 sources from AWS and stored 144 news items with no failures, in 4 seconds including the spacing. It archived the feeds under `raw/feeds/` (about 75 KB per run) and reported `EmptyNewsSources` 0.
+  - The empty news source alarm was tripped once with a test datapoint at 13:27 UTC, and it emailed. It should clear at the 14:00 collect.
+
+  Next: step 5 (stories), once step 1 is done and Josh has reviewed the priority topics.
