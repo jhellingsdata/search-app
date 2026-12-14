@@ -10,18 +10,21 @@ One AWS Lambda function in eu-west-2 runs on two schedules, in UK time:
 
 | Run | When | What it does |
 |---|---|---|
-| collect | every 2 hours, 06:00–22:00 | snapshots the homepage, looks the articles up in WordPress, records arrivals |
+| collect | every 2 hours, 06:00–22:00 | snapshots the homepage, looks the articles up in WordPress, records arrivals, and polls the news sources |
 | digest | 07:30 on weekdays, except bank holidays | runs a collect, then emails the digest |
 
 All state is in one SQLite file, `newsdesk.db`, in a private S3 bucket. Each run downloads it, updates it and writes it back only if nobody else changed it in the meantime, so the function never runs twice at once ([ADR 0001](../docs/adr/0001-newsdesk-serverless-on-aws-with-sqlite-in-s3.md)). Every fetched homepage is kept, gzipped, under `raw/homepage/YYYY/MM/DD/HHMM.html.gz`, so history can be re-read if the parser improves.
 
-Three alarms email whoever is subscribed to the alerts topic:
+The news sources are listed in `src/newsdesk/news.py`, and [`NEWS_SOURCES.md`](NEWS_SOURCES.md) explains how each one is fetched, its quirks, and how to avoid being blocked. Each collect fetches their RSS feeds (different sites in parallel, the same site a second apart), and keeps the headline, standfirst, link and publish time of each news item from the last 7 days, nothing more. A link carried by two news sources counts as one news item. A source that fails is recorded and skipped, so it never fails the run. Every fetched feed is archived under `raw/feeds/<source>/YYYY/MM/DD/HHMM.xml.gz`.
+
+Four alarms email whoever is subscribed to the alerts topic:
 
 | Alarm | Means | First thing to check |
 |---|---|---|
 | Function errors | a run failed | the function's logs in CloudWatch |
 | Missed collect | no successful collect for 9 hours | the logs; whether the ECO site is blocking requests from AWS |
 | Flagged snapshot | a snapshot didn't look like the homepage (not 16 cards, or an unknown card) | the raw page in S3: the site's markup has probably changed |
+| Empty news source | a news source has given nothing for 24 hours: every poll failed or found no recent items | the digest's health line names it; the `news_polls` table has each poll's outcome |
 
 A flagged snapshot is saved, but arrivals are only worked out between unflagged ones.
 

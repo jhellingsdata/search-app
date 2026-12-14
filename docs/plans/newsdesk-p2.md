@@ -1,6 +1,6 @@
 # Newsdesk P2: news and re-post ideas
 
-**Status:** not started. Step 1 (setup) is next, and steps 10–11 can start at any time.
+**Status:** in progress. Step 2 is done, apart from the Guardian. Step 3 is built, and waiting for Josh's go-ahead to deploy. Step 1 is waiting on Josh. Steps 10–11 can start at any time.
 **Decisions:** `DECISIONS.md`, especially round 2 (23 Nov 2026) and 14 Dec 2026
 **Builds on:** [newsdesk-p1.md](newsdesk-p1.md). **Later phases:** [newsdesk-roadmap.md](newsdesk-roadmap.md)
 
@@ -23,34 +23,35 @@ Each step ends on its completion criterion. Steps 2–9 run in order. Steps 10 a
 - [ ] **1. [Josh] Do the setup.**
   1. Attach the Bedrock policy: `aws iam put-user-policy --user-name <your IAM user> --policy-name newsdesk-bedrock --policy-document file://newsdesk/local/newsdesk-bedrock-policy.json`. It lets your user call Claude Opus 5.5 in London, check model access, and enable the model on its first call.
   2. If the account has never used an Anthropic model on Bedrock, submit the one-time use-case form: Bedrock console, eu-west-2, Model catalog, Claude Opus 5.5.
-  3. Add the keys to SSM as `SecureString` parameters in eu-west-2:
-     - `/newsdesk/openrouter-api-key`
-     - `/newsdesk/openai-api-key`, the fallback
-     - `/newsdesk/pinecone-api-key`: a read-only key if Pinecone's plan offers one, or else the existing key
+  3. Add the two keys the Newsdesk needs to SSM, as `SecureString` parameters in eu-west-2. Claude needs no key, because the function's own AWS permissions cover Bedrock.
+     - `/newsdesk/openrouter-api-key`, for embeddings
+     - `/newsdesk/pinecone-api-key`: a read-only key if the Pinecone console offers one, or else the existing key
+
+     An OpenAI fallback key (`/newsdesk/openai-api-key`) is optional. Leave it out unless OpenRouter lets us down.
   4. An agent then sends one short request to Claude through Bedrock and checks the reply.
 
   *Done when* that request returns and the three parameters exist.
 
-- [ ] **2. Poll the news feeds.**
-  - List the 10 feeds (see *Reference*) in code, each with its news source's name.
+- [x] **2. Poll the news feeds.** Done 14 Dec for 8 of the 10 feeds; the Guardian's two refuse requests (see *Reference*).
+  - List the feeds in code, each with its news source's name, and document them in `newsdesk/NEWS_SOURCES.md`.
   - On every collect run, fetch each feed with browser-like headers, sending `If-None-Match` or `If-Modified-Since` where the feed supports them.
   - Store each news item: news source, link, headline, standfirst, publish time and when it was first seen. Store nothing else from the article.
   - Treat the same link appearing in two feeds, such as BBC Business and BBC Economy, as one news item, and record both feeds.
-  - On a feed's first fetch, ignore items more than 7 days old. The Economist's feed returns about 300 items, mostly old.
+  - Ignore items more than 7 days old. The Economist's feed returns about 300 items going back months, and the Bank of England's goes back to September.
   - A failing feed is recorded and skipped; it never fails the run.
   - Archive each response gzipped under `raw/feeds/<source>/YYYY/MM/DD/HHMM.xml.gz`, as is done for the homepage.
   - Save one trimmed response per feed as a test fixture.
 
   *Done when* tests cover every feed's fixture, a link appearing in two feeds, the 7-day cut-off and a failing feed, and `uv run newsdesk collect --local` stores items from all 10 feeds.
 
-- [ ] **3. Deploy the feed polling.** Ship step 2 straight away, so news history builds up while the summariser is written.
-  - Add the source-empty alarm: the run publishes how many news sources have produced no new item in 24 hours, and the alarm fires at 1 or more.
+- [ ] **3. Deploy the feed polling.** Built 14 Dec; not deployed yet. Ship step 2 straight away, so news history builds up while the summariser is written.
+  - Add the source-empty alarm. A news source counts as empty when every poll in the last 24 hours failed or found no items from the last 7 days; "not modified" counts as healthy. Quiet sources such as the Bank of England don't trigger it. The run publishes how many sources are empty, and the alarm fires at 1 or more. It holds its state between collects, so a broken feed sends one email rather than one every 2 hours.
   - Add each source's state to the digest's health line.
   - Check the run still finishes well inside its timeout with 10 extra fetches.
 
   *Done when* the deployed collect runs store news items in S3, and the new alarm has been tripped once.
 
-- [ ] **4. Draft the priority topics.**
+- [ ] **4. Draft the priority topics.** Drafted 14 Dec; waiting for Josh's review.
   - Write `newsdesk/priority_topics.yaml` with the three topics in `DECISIONS.md` round 1.
   - Give each a name, a one-line description and a few example phrasings that a matching headline might use.
 
@@ -113,7 +114,7 @@ Each step ends on its completion criterion. Steps 2–9 run in order. Steps 10 a
 
   *Done when* every point under **Done when** that concerns the digest holds.
 
-- [ ] **10. Embed through OpenRouter.** Josh's decision of 14 Dec: OpenRouter by default, OpenAI kept as a fallback.
+- [ ] **10. Embed through OpenRouter.** The backend part was done 14 Dec. Still to do: the Newsdesk's client (with step 6), and the search API's environment and redeploy (Josh). Josh's decision of 14 Dec: OpenRouter by default, OpenAI kept as a fallback.
   - One way to embed for the Newsdesk, and one for `backend/` (the search API and `update_articles.py`). Each uses OpenRouter (`openai/text-embedding-3-small`) when an OpenRouter key is set, and OpenAI otherwise.
   - The vectors must match the Pinecone index. On 14 Dec they matched exactly (see *Reference*).
   - Tests cover choosing the provider.
@@ -132,20 +133,9 @@ Each step ends on its completion criterion. Steps 2–9 run in order. Steps 10 a
 
 ## Reference
 
-### News feeds (each checked on 23 Nov 2026)
+### News sources
 
-| News source | Feed |
-|---|---|
-| BBC Business | `https://feeds.bbci.co.uk/news/business/rss.xml` |
-| BBC Economy | `https://feeds.bbci.co.uk/news/business/economy/rss.xml` |
-| BBC Politics | `https://feeds.bbci.co.uk/news/politics/rss.xml` |
-| FT UK economy | `https://www.ft.com/uk-economy?format=rss` |
-| FT UK politics | `https://www.ft.com/uk-politics?format=rss` |
-| FT global economy | `https://www.ft.com/global-economy?format=rss` |
-| Guardian Economics | `https://www.theguardian.com/business/economics/rss` |
-| Guardian Politics | `https://www.theguardian.com/politics/rss` |
-| The Economist, Britain | `https://www.economist.com/britain/rss.xml` |
-| Bank of England news | `https://www.bankofengland.co.uk/rss/news` |
+[`newsdesk/NEWS_SOURCES.md`](../../newsdesk/NEWS_SOURCES.md) lists each feed and explains how it's fetched, its quirks and how to avoid being blocked.
 
 ### Claude on Bedrock (checked 14 Dec 2026)
 
@@ -162,9 +152,31 @@ Each step ends on its completion criterion. Steps 2–9 run in order. Steps 10 a
 
 ### Open questions, to settle at their step
 
+- **The Guardian.** Both feeds worked on 23 Nov. On 14 Dec they returned HTTP 403 to the Newsdesk's browser-like requests. Getting past a refusal by trying other request headers would go against the site's wishes, so the options are:
+  - the Guardian's Open Platform API, which gives a free developer key for non-commercial use and returns each item's headline and standfirst (`trailText`)
+  - dropping the Guardian
+
 - The recency boost's formula (step 6).
 - Whether Pinecone's plan offers read-only keys (step 1).
 
 ## Progress notes
 
 - 2026-12-14: plan written. Claude Opus 5.5 is confirmed in London on `bedrock-runtime`, and OpenRouter's embeddings are confirmed identical to OpenAI's. The Bedrock policy for Josh's user is at `newsdesk/local/newsdesk-bedrock-policy.json` (gitignored). Next: step 1.
+- 2026-12-14 (later):
+  - **Step 2 done, for 8 feeds.** Each collect polls the feeds in parallel and stores the news items from the last 7 days in `news_items`, with the news sources that carried them in `news_item_sources`. It records each poll's outcome in `news_polls` and archives each feed. A live local run stored 144 items in about half a second, and 18 of them came from more than one source. `newsdesk/README.md` describes it.
+  - **Step 3 built:** the source-empty alarm in `template.yaml`, the `EmptyNewsSources` metric, and the news part of the health line. 149 tests pass.
+  - **Blocked:** writing the API keys to SSM (step 1.3) was blocked by Claude Code's auto-mode safety check. Josh has the command to run it himself.
+
+  Next: Josh decides about the Guardian, attaches the Bedrock policy and approves the step 3 deploy.
+- 2026-12-14 (evening):
+  - **Step 4 drafted:** `newsdesk/priority_topics.yaml`, for Josh to review.
+  - **Step 10, the backend part:**
+    - `ArticleEmbeddingProcessor` uses OpenRouter when `OPENROUTER_API_KEY` is set, and OpenAI otherwise.
+    - The tracking file still records `text-embedding-3-small`, so nothing gets re-embedded.
+    - Tests cover choosing the provider.
+    - `inspect_pipeline.py search` through OpenRouter returned sensible matches from the live index. Two of them were "News" posts, so step 6's exclusion is needed.
+    - The deployed search API is unchanged until its Elastic Beanstalk environment gets `OPENROUTER_API_KEY`.
+- 2026-12-14 (night):
+  - **`newsdesk/NEWS_SOURCES.md` written**, at Josh's request. It covers how each source is fetched, its quirks, the AI-crawler rules in the FT's and The Economist's `robots.txt` files, and how to avoid being blocked. A test keeps it in step with `NEWS_SOURCES`.
+  - **Polite fetching:** feeds on the same site are now fetched one at a time, 1 second apart, because the FT's `robots.txt` asks for a crawl delay of 1 second.
+  - **Keys:** step 1.3 now needs only the OpenRouter and Pinecone keys.

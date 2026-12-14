@@ -4,9 +4,19 @@ from pathlib import Path
 import pytest
 
 from fakes import FakeResponse, FakeWeb
+from newsdesk.news import NEWS_SOURCES
 
 FIXTURES = Path(__file__).parent / "fixtures"
 ECO = "https://www.economicsobservatory.com"
+
+
+def feed_xml(slug: str) -> bytes:
+    """A news source's feed as captured on 14 Dec 2026, trimmed to a few items."""
+    return (FIXTURES / f"feed_{slug}_2026-12-14.xml").read_bytes()
+
+
+def news_routes() -> dict:
+    return {source.feed: FakeResponse(feed_xml(source.slug)) for source in NEWS_SOURCES}
 
 
 def eco_web(homepage: str) -> FakeWeb:
@@ -21,7 +31,14 @@ def eco_web(homepage: str) -> FakeWeb:
         f"{ECO}/wp-json/wp/v2/user-charts/35271": FakeResponse((FIXTURES / "user_chart_35271.json").read_text()),
         f"{ECO}/wp-json/wp/v2/user-charts/35250": FakeResponse({"date_gmt": "2026-11-12T11:58:01"}),
         "https://www.gov.uk/bank-holidays.json": FakeResponse((FIXTURES / "bank_holidays_2026-11-23.json").read_text()),
+        **news_routes(),
     })
+
+
+@pytest.fixture(autouse=True)
+def no_waiting_between_requests(monkeypatch):
+    """Polls space out requests to the same site; tests needn't wait."""
+    monkeypatch.setattr("newsdesk.news.sleep", lambda seconds: None)
 
 
 @pytest.fixture

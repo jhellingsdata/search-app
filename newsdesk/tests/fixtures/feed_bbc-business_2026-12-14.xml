@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Live capture of 14 Dec 2026, trimmed to items 1-4, and item 12, which BBC Economy also carries. -->
+<rss xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:atom="http://www.w3.org/2005/Atom" version="2.0" xmlns:media="http://search.yahoo.com/mrss/">
+    <channel>
+        <title><![CDATA[BBC News]]></title>
+        <description><![CDATA[BBC News - Business]]></description>
+        <link>https://www.bbc.co.uk/news/business</link>
+        <image>
+            <url>https://news.bbcimg.co.uk/nol/shared/img/bbc_news_120x60.gif</url>
+            <title>BBC News</title>
+            <link>https://www.bbc.co.uk/news/business</link>
+        </image>
+        <generator>RSS for Node</generator>
+        <lastBuildDate>Mon, 14 Dec 2026 13:02:26 GMT</lastBuildDate>
+        <atom:link href="https://feeds.bbci.co.uk/news/business/rss.xml" rel="self" type="application/rss+xml"/>
+        <copyright><![CDATA[Copyright: (C) British Broadcasting Corporation, see https://www.bbc.co.uk/usingthebbc/terms-of-use/#15metadataandrssfeeds for terms and conditions of reuse.]]></copyright>
+        <language><![CDATA[en-gb]]></language>
+        <ttl>15</ttl>
+        <item>
+            <title><![CDATA[BP agrees $3.6bn deal to exit North Sea after 60 years]]></title>
+            <description><![CDATA[The move is likely to trigger fresh debate about Britain's energy strategy and the future of its oil and gas industry.]]></description>
+            <link>https://www.bbc.co.uk/news/articles/c9zr5zyk16r5o?at_medium=RSS&amp;at_campaign=rss</link>
+            <guid isPermaLink="false">https://www.bbc.co.uk/news/articles/c9zr5zyk16r5o#0</guid>
+            <pubDate>Mon, 14 Dec 2026 12:31:22 GMT</pubDate>
+            <media:thumbnail width="240" height="134" url="https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/40d6/live/30546d40-f75b-11f1-b627-5d0a472f14c5.jpg"/>
+        </item>
+<item>
+            <title><![CDATA[Meta resolves outage after Instagram, Facebook and WhatsApp go down]]></title>
+            <description><![CDATA[A Meta spokesperson says it resolved the issues "as quickly as possible" and apologised to users.]]></description>
+            <link>https://www.bbc.co.uk/news/articles/ckedq7xpxql7o?at_medium=RSS&amp;at_campaign=rss</link>
+            <guid isPermaLink="false">https://www.bbc.co.uk/news/articles/ckedq7xpxql7o#0</guid>
+            <pubDate>Mon, 14 Dec 2026 12:53:07 GMT</pubDate>
+            <media:thumbnail width="240" height="135" url="https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/f97a/live/4956e470-f7a2-11f1-b770-bfef53247cca.jpg"/>
+        </item>
+<item>
+            <title><![CDATA[Anthropic boss says 'we don't know how' AI models work]]></title>
+            <description><![CDATA["It's a little bit more like growing a plant than it is like designing a bridge," Amodei told the BBC's US news partner CBS.]]></description>
+            <link>https://www.bbc.co.uk/news/articles/cr0qjxl5dkwdo?at_medium=RSS&amp;at_campaign=rss</link>
+            <guid isPermaLink="false">https://www.bbc.co.uk/news/articles/cr0qjxl5dkwdo#0</guid>
+            <pubDate>Mon, 14 Dec 2026 04:45:19 GMT</pubDate>
+            <media:thumbnail width="240" height="135" url="https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/e107/live/14a09ba0-f76a-11f1-8ba1-7542c16ae33b.jpg"/>
+        </item>
+<item>
+            <title><![CDATA[Should I ask my family to pay towards Christmas dinner?]]></title>
+            <description><![CDATA[Sharing the cost can ease the financial burden, but asking guests to chip in may feel awkward.]]></description>
+            <link>https://www.bbc.co.uk/news/articles/cm62p4rgnndeo?at_medium=RSS&amp;at_campaign=rss</link>
+            <guid isPermaLink="false">https://www.bbc.co.uk/news/articles/cm62p4rgnndeo#0</guid>
+            <pubDate>Mon, 14 Dec 2026 00:01:45 GMT</pubDate>
+            <media:thumbnail width="240" height="135" url="https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/a7a6/live/cfb1a900-f30c-11f1-88b9-059a8c8889e3.jpg"/>
+        </item>
+<item>
+            <title><![CDATA[UK economy stalls in October but overall growth robust]]></title>
+            <description><![CDATA[The economy failed to grow in October, which was weaker than analysts had expected.]]></description>
+            <link>https://www.bbc.co.uk/news/articles/c34gnyrvexzpo?at_medium=RSS&amp;at_campaign=rss</link>
+            <guid isPermaLink="false">https://www.bbc.co.uk/news/articles/c34gnyrvexzpo#1</guid>
+            <pubDate>Fri, 11 Dec 2026 10:07:51 GMT</pubDate>
+            <media:thumbnail width="240" height="135" url="https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/56f5/live/e70b9530-f554-11f1-a177-cdd300155b36.jpg"/>
+        </item>
+    </channel>
+</rss>

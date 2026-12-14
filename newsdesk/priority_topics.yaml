@@ -1,0 +1,43 @@
+# Priority topics: research areas of the LSE Growth Lab (GLOSSARY.md). A story that matches one
+# is always included in the digest and highlighted, even without an obvious economic angle. They
+# shape the news side only, not how ECO articles are ranked (DECISIONS.md, round 1).
+#
+# Each topic has a name, a one-line description, and example headlines of the kind it should
+# catch. The examples show Claude what counts; they aren't keywords to match word for word.
+# DRAFT, 14 Dec 2026: for Josh to review (docs/plans/newsdesk-p2.md, step 4).
+
+- name: Prices and price measurement
+  description: >-
+    How prices are changing and how they are measured: inflation and its official statistics (CPI,
+    CPIH, PPI), and new sources of price data such as prices scraped from retailers' websites.
+  examples:
+    - Inflation rises as food and energy prices climb
+    - ONS to change how rents are measured in the consumer prices index
+    - Factory gate prices fall for a third month
+    - Supermarket price data points to grocery inflation easing
+    - Shrinkflation leaves shoppers paying more for less
+    - Bank of England warns services inflation is proving sticky
+
+- name: English devolution and Mayoral Strategic Authorities
+  description: >-
+    The transfer of powers and funding from Whitehall to England's regions, especially to
+    combined authorities and their mayors, and the reorganisation of local government.
+  examples:
+    - Six new mayoral strategic authorities to be created
+    - Metro mayors given single funding pots for housing, transport and skills
+    - English Devolution Bill clears the Commons
+    - Councils to merge as two-tier local government is scrapped
+    - Mayor sets out ten-year growth plan for the region
+    - Treasury hands combined authorities new powers over business rates
+
+- name: Regional growth in the devolved nations
+  description: >-
+    Economic growth, productivity, jobs and policy in Wales, Scotland and Northern Ireland, and
+    how they compare with each other and with England's regions.
+  examples:
+    - Welsh economy falls further behind as the productivity gap widens
+    - Scottish budget raises income tax for higher earners
+    - Northern Ireland's economy grows faster than the UK average
+    - Senedd election puts the Welsh economy at the centre of the campaign
+    - Barnett formula funding for the devolved governments under review
+    - Investment zone in South Wales promises thousands of jobs

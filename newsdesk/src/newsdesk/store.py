@@ -2,11 +2,12 @@
 
 import json
 import sqlite3
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from newsdesk.arrivals import Arrival
 from newsdesk.homepage import Card, Snapshot
+from newsdesk.news import NewsItem, RecordedNewsItem
 from newsdesk.wordpress import Article
 
 SCHEMA = """
@@ -65,6 +66,36 @@ CREATE TABLE IF NOT EXISTS digests (
     id INTEGER PRIMARY KEY,
     sent_at TEXT NOT NULL,
     subject TEXT NOT NULL
+);
+-- News items: headline and standfirst only. The headline and standfirst hold the latest wording seen.
+CREATE TABLE IF NOT EXISTS news_items (
+    link TEXT PRIMARY KEY,  -- canonical: https, no query or fragment
+    headline TEXT NOT NULL,
+    standfirst TEXT NOT NULL,
+    published TEXT NOT NULL,
+    first_seen TEXT NOT NULL
+);
+-- Which news sources have carried each news item.
+CREATE TABLE IF NOT EXISTS news_item_sources (
+    link TEXT NOT NULL REFERENCES news_items (link),
+    source TEXT NOT NULL,
+    PRIMARY KEY (link, source)
+);
+-- One row per news source per poll, for the health line and the source-empty alarm.
+CREATE TABLE IF NOT EXISTS news_polls (
+    source TEXT NOT NULL,
+    polled_at TEXT NOT NULL,
+    outcome TEXT NOT NULL,  -- "ok", "not modified" or "failed: <reason>"
+    items INTEGER NOT NULL,  -- items in the feed from the last 7 days
+    new_items INTEGER NOT NULL,
+    raw_key TEXT,  -- where the feed is archived
+    PRIMARY KEY (source, polled_at)
+);
+-- Each feed's HTTP validators, so the next poll can ask only for changes.
+CREATE TABLE IF NOT EXISTS news_feeds (
+    source TEXT PRIMARY KEY,
+    etag TEXT,
+    last_modified TEXT
 );
 """
 
@@ -216,3 +247,81 @@ class Store:
     def record_digest(self, sent_at: datetime, subject: str) -> None:
         with self.db:
             self.db.execute("INSERT INTO digests (sent_at, subject) VALUES (?, ?)", (sent_at.isoformat(), subject))
+
+    # News
+
+    def feed_validators(self, source: str) -> tuple[str | None, str | None]:
+        row = self.db.execute("SELECT etag, last_modified FROM news_feeds WHERE source = ?", (source,)).fetchone()
+        return row if row else (None, None)
+
+    def record_news_poll(
+        self,
+        source: str,
+        polled_at: datetime,
+        outcome: str,
+        items: list[NewsItem],
+        raw_key: str | None = None,
+        etag: str | None = None,
+        last_modified: str | None = None,
+    ) -> int:
+        """Save one poll of one news source and the news items it carried. A news item already
+        seen keeps when it was first seen and takes the latest wording. Returns how many were new."""
+        with self.db:
+            known = {link for (link,) in self.db.execute(
+                f"SELECT link FROM news_items WHERE link IN ({','.join('?' * len(items))})", [i.link for i in items]
+            )} if items else set()
+            self.db.executemany(
+                "INSERT INTO news_items (link, headline, standfirst, published, first_seen) VALUES (?, ?, ?, ?, ?)"
+                " ON CONFLICT (link) DO UPDATE SET headline = excluded.headline, standfirst = excluded.standfirst",
+                [(i.link, i.headline, i.standfirst, i.published.isoformat(), polled_at.isoformat()) for i in items],
+            )
+            self.db.executemany(
+                "INSERT OR IGNORE INTO news_item_sources (link, source) VALUES (?, ?)", [(i.link, source) for i in items]
+            )
+            new_items = len({i.link for i in items} - known)
+            self.db.execute(
+                "INSERT INTO news_polls (source, polled_at, outcome, items, new_items, raw_key) VALUES (?, ?, ?, ?, ?, ?)",
+                (source, polled_at.isoformat(), outcome, len(items), new_items, raw_key),
+            )
+            if outcome == "ok":
+                self.db.execute(
+                    "INSERT OR REPLACE INTO news_feeds (source, etag, last_modified) VALUES (?, ?, ?)",
+                    (source, etag, last_modified),
+                )
+        return new_items
+
+    def news_items(self, first_seen_after: datetime | None = None) -> list[RecordedNewsItem]:
+        """News items, oldest first seen first; optionally only those first seen after a time."""
+        query = (
+            "SELECT n.link, n.headline, n.standfirst, n.published, n.first_seen, GROUP_CONCAT(s.source, ' ')"
+            " FROM news_items n JOIN news_item_sources s ON s.link = n.link"
+        )
+        args: tuple = ()
+        if first_seen_after is not None:
+            query += " WHERE n.first_seen > ?"
+            args = (first_seen_after.isoformat(),)
+        query += " GROUP BY n.link ORDER BY n.first_seen, n.published, n.link"
+        return [
+            RecordedNewsItem(link, headline, standfirst, _time(published), _time(first_seen), tuple(sorted(sources.split())))
+            for link, headline, standfirst, published, first_seen, sources in self.db.execute(query, args)
+        ]
+
+    def empty_news_sources(self, now: datetime, hours: int = 24) -> list[str]:
+        """News sources polled in the last `hours` that gave nothing in all that time: every poll
+        failed or found no items from the last 7 days. "Not modified" counts as giving something."""
+        rows = self.db.execute(
+            "SELECT source FROM news_polls WHERE polled_at > ? GROUP BY source"
+            " HAVING SUM((outcome = 'ok' AND items > 0) OR outcome = 'not modified') = 0 ORDER BY source",
+            ((now - timedelta(hours=hours)).isoformat(),),
+        )
+        return [source for (source,) in rows]
+
+    def news_counts_since(self, moment: datetime) -> tuple[int, int]:
+        """How many news items were first seen after `moment`, and how many news sources were polled."""
+        (new_items,) = self.db.execute(
+            "SELECT COUNT(*) FROM news_items WHERE first_seen > ?", (moment.isoformat(),)
+        ).fetchone()
+        (sources,) = self.db.execute(
+            "SELECT COUNT(DISTINCT source) FROM news_polls WHERE polled_at > ?", (moment.isoformat(),)
+        ).fetchone()
+        return new_items, sources

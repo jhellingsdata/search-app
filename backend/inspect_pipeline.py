@@ -152,7 +152,7 @@ def cmd_embed_text(args):
         from embedding_processor import ArticleEmbeddingProcessor
         embedder = ArticleEmbeddingProcessor()
         vector, tokens = embedder._get_embedding(text)
-        print(f"OpenAI {embedder.embedding_model}: {tokens} tokens, {len(vector)}-dimension vector, "
+        print(f"{embedder.provider} {embedder.request_model}: {tokens} tokens, {len(vector)}-dimension vector, "
               f"first values {[round(v, 4) for v in vector[:4]]}")
 
 

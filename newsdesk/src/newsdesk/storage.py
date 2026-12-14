@@ -89,6 +89,11 @@ def raw_homepage_key(taken_at: datetime) -> str:
     return taken_at.astimezone(UTC).strftime("raw/homepage/%Y/%m/%d/%H%M.html.gz")
 
 
+def raw_feed_key(source: str, polled_at: datetime) -> str:
+    """Where a fetched feed is archived, by news source and UTC time."""
+    return polled_at.astimezone(UTC).strftime(f"raw/feeds/{source}/%Y/%m/%d/%H%M.xml.gz")
+
+
 class S3Archive:
     def __init__(self, client, bucket: str):
         self.client, self.bucket = client, bucket
@@ -104,6 +109,13 @@ class S3Archive:
         )
         return key
 
+    def save_feed(self, source: str, body: bytes, polled_at: datetime) -> str:
+        key = raw_feed_key(source, polled_at)
+        self.client.put_object(
+            Bucket=self.bucket, Key=key, Body=gzip.compress(body), ContentType="application/xml", ContentEncoding="gzip"
+        )
+        return key
+
 
 class LocalArchive:
     def __init__(self, root: Path):
@@ -114,4 +126,11 @@ class LocalArchive:
         path = self.root / key
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(gzip.compress(html.encode()))
+        return key
+
+    def save_feed(self, source: str, body: bytes, polled_at: datetime) -> str:
+        key = raw_feed_key(source, polled_at)
+        path = self.root / key
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(gzip.compress(body))
         return key

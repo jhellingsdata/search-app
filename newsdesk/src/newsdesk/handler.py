@@ -47,18 +47,23 @@ class Config:
 
 def metrics_line(result: CollectResult, now: datetime) -> str:
     """CloudWatch metrics in embedded metric format: Lambda's logs turn this line into metrics.
-    The alarms watch for collects stopping and for flagged snapshots."""
+    The alarms watch for collects stopping, flagged snapshots and empty news sources."""
     return json.dumps({
         "_aws": {
             "Timestamp": int(now.timestamp() * 1000),
             "CloudWatchMetrics": [{
                 "Namespace": METRICS_NAMESPACE,
                 "Dimensions": [[]],
-                "Metrics": [{"Name": "CollectSucceeded", "Unit": "Count"}, {"Name": "FlaggedSnapshots", "Unit": "Count"}],
+                "Metrics": [
+                    {"Name": "CollectSucceeded", "Unit": "Count"},
+                    {"Name": "FlaggedSnapshots", "Unit": "Count"},
+                    {"Name": "EmptyNewsSources", "Unit": "Count"},
+                ],
             }],
         },
         "CollectSucceeded": 1,
         "FlaggedSnapshots": 1 if result.flags else 0,
+        "EmptyNewsSources": len(result.empty_news_sources),
     })
 
 
@@ -85,6 +90,10 @@ def run(kind: str, s3, ses, ssm, session, now: datetime, config: Config) -> dict
         "flags": result.flags,
         "arrivals": [{"post_id": a.post_id, "kind": a.kind, "position": a.position} for a in result.arrivals],
         "digest": sent,
+        "news": {
+            "new_items": sum(poll.new_items for poll in result.news),
+            "failed": {poll.source: poll.outcome for poll in result.news if poll.outcome.startswith("failed")},
+        },
     }
     log.info(json.dumps(summary))
     return summary

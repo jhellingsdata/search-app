@@ -48,6 +48,10 @@ def _describe(result: CollectResult) -> str:
     lines += [
         f"  arrival: {a.kind} at position {a.position} (card {a.card}): {a.title}" for a in result.arrivals
     ]
+    if result.news:
+        new_items = sum(poll.new_items for poll in result.news)
+        lines.append(f"  news: {new_items} new items from {len(result.news)} news sources")
+        lines += [f"  news source {poll.source}: {poll.outcome}" for poll in result.news if poll.outcome.startswith("failed")]
     if status := result.status:
         def estimate(flag: bool) -> str:
             return ", estimated" if flag else ""

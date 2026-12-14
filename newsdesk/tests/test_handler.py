@@ -36,7 +36,7 @@ def test_a_collect_run_saves_the_database_and_raw_page_to_s3(aws, homepage_html,
     assert (BUCKET, "raw/homepage/2026/11/24/0730.html.gz") in aws.s3.objects
     assert summary["flags"] == [] and summary["digest"] is None
     [line] = metrics(capsys)
-    assert (line["CollectSucceeded"], line["FlaggedSnapshots"]) == (1, 0)
+    assert (line["CollectSucceeded"], line["FlaggedSnapshots"], line["EmptyNewsSources"]) == (1, 0, 0)
     assert line["_aws"]["CloudWatchMetrics"][0]["Namespace"] == "Newsdesk"
 
 
@@ -71,3 +71,17 @@ def test_a_flagged_snapshot_is_counted_in_the_metrics(aws, homepage_html, capsys
 def test_an_unknown_run_is_an_error(aws, homepage_html):
     with pytest.raises(ValueError, match="Unknown run"):
         aws("cleanup", homepage_html())
+
+
+def test_an_empty_news_source_is_counted_in_the_metrics(aws, homepage_html, capsys, monkeypatch):
+    import conftest
+    real = conftest.eco_web
+
+    def web_with_a_dead_feed(html):
+        web = real(html)
+        web.routes["https://www.bankofengland.co.uk/rss/news"] = ConnectionError("refused")
+        return web
+
+    monkeypatch.setattr("test_handler.eco_web", web_with_a_dead_feed)
+    aws("collect", homepage_html())
+    assert metrics(capsys)[0]["EmptyNewsSources"] == 1

@@ -249,6 +249,24 @@ Resources:
       AlarmActions: [!Ref AlertTopic]
       OKActions: [!Ref AlertTopic]
 
+  EmptyNewsSourceAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: "each collect reports how many news sources gave nothing (every poll failed or found no items) for 24h; missing data keeps the last state, so a dead feed alarms once, not every 2h"
+    Properties:
+      AlarmDescription: A news source has given the Newsdesk nothing for 24 hours. Its feed may have moved or be refusing requests; the digest's health line names it.
+      Namespace: Newsdesk
+      MetricName: EmptyNewsSources
+      Statistic: Maximum
+      Period: 3600
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: ignore
+      AlarmActions: [!Ref AlertTopic]
+      OKActions: [!Ref AlertTopic]
+
 Outputs:
   StateBucketName:
     Description: Bucket holding newsdesk.db and the raw page archive.

@@ -42,3 +42,18 @@ def test_an_article_card_linking_to_something_that_isnt_an_eco_article_is_flagge
     html = homepage_html().replace(f"{ECO}/nice-work", f"{ECO}/not-a-question-post")
     result = run(Store(), html, FIRST, tmp_path)
     assert result.flags == [f"card 15 links to {ECO}/not-a-question-post, which isn't an ECO article"]
+
+
+def test_a_collect_polls_the_news_too(homepage_html, tmp_path):
+    store = Store()
+    result = run(store, homepage_html(""), FIRST, tmp_path)
+    assert {poll.outcome for poll in result.news} == {"ok"}
+    assert len(result.news) == 8 and store.news_items()
+
+
+def test_a_failing_news_source_doesnt_stop_the_homepage_snapshot(homepage_html, tmp_path):
+    web = eco_web(homepage_html(""))
+    web.routes["https://feeds.bbci.co.uk/news/business/rss.xml"] = ConnectionError("connection reset")
+    result = collect(Store(), web, LocalArchive(tmp_path), now=FIRST)
+    assert result.flags == [] and result.snapshot_id == 1
+    assert [p.outcome.split(":")[0] for p in result.news].count("failed") == 1

@@ -1,5 +1,5 @@
 import json
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -7,6 +7,7 @@ from conftest import FIXTURES
 from newsdesk.arrivals import detect_arrivals
 from newsdesk.digest import build_digest, is_digest_day, render_html, render_text, shorten
 from newsdesk.homepage import parse_homepage
+from newsdesk.news import NewsItem
 from newsdesk.store import Store
 from newsdesk.workdays import parse_bank_holidays
 from newsdesk.wordpress import Article, by_url, parse_posts
@@ -119,3 +120,18 @@ def test_an_arrival_on_the_digests_own_day_is_today(store):
     text = render_text(same_day)
     assert "at position 1 since Tue 24 Nov." in text
     assert "for 0 working days" not in text
+
+
+def test_the_health_line_reports_snapshots_and_news(store):
+    health = digest(store).health
+    assert health.startswith("Health: 1 homepage snapshot in the last 24 hours, none flagged.")
+    assert "No news sources polled yet." in health
+
+
+def test_the_health_line_names_an_empty_news_source(store):
+    item = NewsItem("https://example.com/a", "A headline", "", WEDNESDAY_DIGEST - timedelta(hours=3))
+    store.record_news_poll("bbc-economy", WEDNESDAY_DIGEST - timedelta(hours=1), "ok", [item])
+    store.record_news_poll("boe-news", WEDNESDAY_DIGEST - timedelta(hours=1), "failed: HTTP 403", [])
+    health = digest(store).health
+    assert "2 news sources polled in the last 24 hours, giving 1 new news item." in health
+    assert "Nothing from Bank of England news for 24 hours." in health

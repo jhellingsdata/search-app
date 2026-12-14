@@ -10,6 +10,7 @@ from jinja2 import Environment, PackageLoader, select_autoescape
 
 from newsdesk.arrivals import NEW_ARTICLE_WINDOW
 from newsdesk.clock import UK, uk_date
+from newsdesk.news import NEWS_SOURCES
 from newsdesk.status import History, Status, homepage_status
 from newsdesk.store import Store
 from newsdesk.workdays import is_working_day
@@ -26,6 +27,7 @@ SHADES = [
 GREY_CARD = ("#eeeef1", "#676a86")  # cards that aren't articles: background, text (ECO gray)
 FIXED_CARD_NAMES = {"data_hub": "Data Hub", "chart": "Homepage chart", "magazine": "Magazine", "promo": "Promo card"}
 TITLE_LENGTH = 70  # characters, for titles on the homepage map
+SOURCE_NAMES = {source.slug: source.name for source in NEWS_SOURCES}
 
 
 @dataclass(frozen=True)
@@ -179,10 +181,19 @@ def build_digest(store: Store, now: datetime, bank_holidays: set[date]) -> Diges
         reverse=True,
     )
 
-    total, flagged = store.snapshot_counts_since(now - timedelta(hours=24))
+    day_ago = now - timedelta(hours=24)
+    total, flagged = store.snapshot_counts_since(day_ago)
     health = f"Health: {plural(total, 'homepage snapshot')} in the last 24 hours, " + (
         "none flagged." if flagged == 0 else f"{flagged} flagged as a possible change to the site's markup."
     )
+    new_items, sources = store.news_counts_since(day_ago)
+    if sources == 0:
+        health += " No news sources polled yet."
+    else:
+        health += f" {plural(sources, 'news source')} polled in the last 24 hours, giving {plural(new_items, 'new news item')}."
+    if empty := store.empty_news_sources(now):
+        names = [SOURCE_NAMES.get(slug, slug) for slug in empty]
+        health += f" Nothing from {' or '.join(names)} for 24 hours."
     return Digest(uk_date(now), status, cards, new_on_eco, snapshots[0].taken_at, last_sent, health)
 
 

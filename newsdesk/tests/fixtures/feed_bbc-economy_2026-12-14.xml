@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Live capture of 14 Dec 2026, trimmed to the first 5 items; item 1 is also in BBC Business. -->
+<rss xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:atom="http://www.w3.org/2005/Atom" version="2.0" xmlns:media="http://search.yahoo.com/mrss/">
+    <channel>
+        <title><![CDATA[BBC News]]></title>
+        <description><![CDATA[BBC News - Economy]]></description>
+        <link>https://www.bbc.co.uk/news/business/economy</link>
+        <image>
+            <url>https://news.bbcimg.co.uk/nol/shared/img/bbc_news_120x60.gif</url>
+            <title>BBC News</title>
+            <link>https://www.bbc.co.uk/news/business/economy</link>
+        </image>
+        <generator>RSS for Node</generator>
+        <lastBuildDate>Mon, 14 Dec 2026 13:02:26 GMT</lastBuildDate>
+        <atom:link href="https://feeds.bbci.co.uk/news/business/economy/rss.xml" rel="self" type="application/rss+xml"/>
+        <copyright><![CDATA[Copyright: (C) British Broadcasting Corporation, see https://www.bbc.co.uk/usingthebbc/terms-of-use/#15metadataandrssfeeds for terms and conditions of reuse.]]></copyright>
+        <language><![CDATA[en-gb]]></language>
+        <ttl>15</ttl>
+        <item>
+            <title><![CDATA[UK economy stalls in October but overall growth robust]]></title>
+            <description><![CDATA[The economy failed to grow in October, which was weaker than analysts had expected.]]></description>
+            <link>https://www.bbc.co.uk/news/articles/c34gnyrvexzpo?at_medium=RSS&amp;at_campaign=rss</link>
+            <guid isPermaLink="false">https://www.bbc.co.uk/news/articles/c34gnyrvexzpo#0</guid>
+            <pubDate>Fri, 11 Dec 2026 10:07:51 GMT</pubDate>
+            <media:thumbnail width="240" height="135" url="https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/56f5/live/e70b9530-f554-11f1-a177-cdd300155b36.jpg"/>
+        </item>
+<item>
+            <title><![CDATA[What's happening to the UK economy and how does it affect you?]]></title>
+            <description><![CDATA[The rate of UK economic growth affects things like pay increases and the amount of tax raised. ]]></description>
+            <link>https://www.bbc.co.uk/news/articles/c0j7p38jg15o?at_medium=RSS&amp;at_campaign=rss</link>
+            <guid isPermaLink="false">https://www.bbc.co.uk/news/articles/c0j7p38jg15o#0</guid>
+            <pubDate>Fri, 11 Dec 2026 09:43:29 GMT</pubDate>
+            <media:thumbnail width="240" height="134" url="https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/5c0e/live/53a9b9a0-aa6b-11f0-bb1a-bf07c7ad3691.jpg"/>
+        </item>
+<item>
+            <title><![CDATA[US inflation steady at 3.7% - here's what is happening with prices]]></title>
+            <description><![CDATA[US inflation eased slightly in November due to lower petrol prices.]]></description>
+            <link>https://www.bbc.co.uk/news/articles/cwy8lx3pg4k2o?at_medium=RSS&amp;at_campaign=rss</link>
+            <guid isPermaLink="false">https://www.bbc.co.uk/news/articles/cwy8lx3pg4k2o#0</guid>
+            <pubDate>Thu, 10 Dec 2026 14:37:50 GMT</pubDate>
+            <media:thumbnail width="240" height="135" url="https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/bd50/live/e1cf6860-c7cf-11f1-9e10-4dcbd31d4273.jpg"/>
+        </item>
+<item>
+            <title><![CDATA[Fed raises interest rates as Trump demands a cut - here's what it means]]></title>
+            <description><![CDATA[The Federal Reserve's interest rate decisions affect everything from mortgages to car loans]]></description>
+            <link>https://www.bbc.co.uk/news/articles/cr15jxzv4w24o?at_medium=RSS&amp;at_campaign=rss</link>
+            <guid isPermaLink="false">https://www.bbc.co.uk/news/articles/cr15jxzv4w24o#0</guid>
+            <pubDate>Wed, 09 Dec 2026 21:05:59 GMT</pubDate>
+            <media:thumbnail width="240" height="135" url="https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/603d/live/f10b6700-f3e6-11f1-bdba-ebb1423ae681.jpg"/>
+        </item>
+<item>
+            <title><![CDATA[Federal Reserve hikes US interest rate and signals further rises likely in 2027]]></title>
+            <description><![CDATA[It comes after Trump called higher interest rates "very unfair" and said lower rates would help the government pay down its debt.]]></description>
+            <link>https://www.bbc.co.uk/news/articles/cxlylp5lg25vo?at_medium=RSS&amp;at_campaign=rss</link>
+            <guid isPermaLink="false">https://www.bbc.co.uk/news/articles/cxlylp5lg25vo#0</guid>
+            <pubDate>Wed, 09 Dec 2026 21:02:37 GMT</pubDate>
+            <media:thumbnail width="240" height="135" url="https://ichef.bbci.co.uk/ace/standard/240/cpsprodpb/dcf2/live/bf058e30-f41c-11f1-90a5-01f102bdb52c.jpg"/>
+        </item>
+    </channel>
+</rss>

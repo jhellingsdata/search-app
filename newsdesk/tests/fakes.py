@@ -17,6 +17,10 @@ class FakeResponse:
     def text(self):
         return self._body if isinstance(self._body, str) else json.dumps(self._body)
 
+    @property
+    def content(self):
+        return self._body if isinstance(self._body, bytes) else self.text.encode()
+
     def raise_for_status(self):
         if self.status_code >= 400:
             raise RuntimeError(f"HTTP {self.status_code}")
@@ -35,15 +39,21 @@ class FakeSession:
 
 
 class FakeWeb:
-    """Answers GET requests by URL (ignoring query parameters), and counts them."""
+    """Answers GET requests by URL (ignoring query parameters), and counts them. A route whose
+    answer is an exception raises it, as a failed connection would."""
 
     def __init__(self, routes: dict):
         self.routes = dict(routes)
         self.requested = []
+        self.headers_sent = {}  # url -> the extra headers of its latest request
 
-    def get(self, url, params=None, **kwargs):
+    def get(self, url, params=None, headers=None, **kwargs):
         self.requested.append(url)
-        return self.routes[url]
+        self.headers_sent[url] = headers or {}
+        answer = self.routes[url]
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
 
 
 class FakeS3:

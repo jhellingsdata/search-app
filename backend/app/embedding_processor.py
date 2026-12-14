@@ -9,6 +9,8 @@ import os
 from dotenv import load_dotenv, find_dotenv
 import logging
 
+OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
+
 
 def prepare_text_for_embedding(article: Dict, text_chunk_size: int = 1000) -> str:
     """
@@ -50,7 +52,7 @@ class ArticleEmbeddingProcessor:
             tracking_file: CSV file to track processed articles
             text_chunk_size: Number of characters to include from article text
             env_path: Explicit path to `.env` file (defaults to project root)
-            api_key: Override the OPENAI_API_KEY environment variable (for testing)
+            api_key: Use OpenAI directly with this key (for testing)
         """
         # Load environment once here
         if api_key:
@@ -62,16 +64,20 @@ class ArticleEmbeddingProcessor:
                 else Path(__file__).resolve().parents[2] / '.env'   # search-app/.env
             )
             load_dotenv(env_path)
-        # Fail early if key is missing
-        key = os.getenv('OPENAI_API_KEY')
-        if not key:
+        # OpenRouter when its key is set, OpenAI directly otherwise (DECISIONS.md, 14 Dec 2026).
+        # Both serve the same model, so vectors match the Pinecone index either way.
+        if not api_key and (key := os.getenv('OPENROUTER_API_KEY')):
+            self.client = OpenAI(api_key=key, base_url=OPENROUTER_BASE_URL)
+            self.provider, self.request_model = "openrouter", f"openai/{embedding_model}"
+        elif key := os.getenv('OPENAI_API_KEY'):
+            self.client = OpenAI(api_key=key)
+            self.provider, self.request_model = "openai", embedding_model
+        else:
             raise RuntimeError(
-                "OPENAI_API_KEY not set. "
-                "Pass api_key=…, or set it in the environment, "
-                "or add it to the .env file."
+                "Set OPENROUTER_API_KEY or OPENAI_API_KEY: pass api_key=…, "
+                "set one in the environment, or add it to the .env file."
             )
-        self.client = OpenAI(api_key=key)
-        self.embedding_model = embedding_model
+        self.embedding_model = embedding_model  # what the tracking file records, whichever provider
         self.tracking_file = tracking_file
         self.text_chunk_size = text_chunk_size
         self.processed_articles = self._load_or_create_tracking_file()
@@ -95,7 +101,7 @@ class ArticleEmbeddingProcessor:
         """Generate embedding vector and return with token count."""
         response = self.client.embeddings.create(
             input=[text],
-            model=self.embedding_model
+            model=self.request_model
         )
         return response.data[0].embedding, response.usage.total_tokens
     
