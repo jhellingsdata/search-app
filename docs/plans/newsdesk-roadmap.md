@@ -1,45 +1,11 @@
 # Newsdesk roadmap: P2–P4 and backlog
 
-**Status:** outline. Each phase gets its own detailed plan file, like [newsdesk-p1.md](newsdesk-p1.md), when it starts.
+**Status:** outline. Each phase gets its own detailed plan file when it starts: [P1](newsdesk-p1.md), [P2](newsdesk-p2.md).
 **Decisions:** `DECISIONS.md` (rounds 1–4, 23 Nov 2026)
 
 ## P2: news and re-post ideas
 
-**Goal:** the digest adds re-post ideas, Growth Lab priorities and the economics news to P1's homepage sections. The catalogue update runs automatically.
-
-- **News sources.** Poll these feeds on every collect run. Keep only the headline and standfirst. Each feed below was checked on 23 Nov 2026 and returned items:
-
-  | Source | Feed |
-  |---|---|
-  | BBC Business | `https://feeds.bbci.co.uk/news/business/rss.xml` |
-  | BBC Economy | `https://feeds.bbci.co.uk/news/business/economy/rss.xml` |
-  | BBC Politics | `https://feeds.bbci.co.uk/news/politics/rss.xml` |
-  | FT UK economy | `https://www.ft.com/uk-economy?format=rss` |
-  | FT UK politics | `https://www.ft.com/uk-politics?format=rss` |
-  | FT global economy | `https://www.ft.com/global-economy?format=rss` |
-  | Guardian Economics | `https://www.theguardian.com/business/economics/rss` |
-  | Guardian Politics | `https://www.theguardian.com/politics/rss` |
-  | The Economist, Britain | `https://www.economist.com/britain/rss.xml` (300 items, mostly older; keep only recent ones) |
-  | Bank of England news | `https://www.bankofengland.co.uk/rss/news` |
-
-- **Priority topics.** Store them in `newsdesk/priority_topics.yaml`, with a name, a one-line description and a few example phrasings for each. Draft the three agreed topics and have Josh review them.
-- **Building the digest.** The three steps are in `DECISIONS.md` round 2:
-  1. Claude groups the news into stories.
-  2. Each story is embedded and matched against Pinecone, with the recency boost and exclusions applied.
-  3. Claude picks the articles and writes a reason for each.
-
-  Both Claude calls use Claude Opus 5.5 on Bedrock with structured output. Their prompts carry a short style brief based on `writing_guide.md`'s principles (answer first, concrete wording, British English), written fresh rather than copied, because the guide is private. Read the `claude-api` skill before writing the Bedrock client code.
-- **Exclusions and repeats** are as in `DECISIONS.md` round 2.
-- **Catalogue update automation**, all in `backend/` and `.github/workflows/`:
-  - Add a minimum-age option to `update_articles.py` that skips posts whose `date_gmt` is less than 24 hours old.
-  - Add a GitHub Actions workflow on cron `0 6 * * 1,4`. That's UTC, so it runs at 06:00 in winter and 07:00 in summer; either way it's before the digest.
-  - The workflow runs the `check` → update → commit → `--upload-s3` sequence from `DECISIONS.md` round 3.
-  - It authenticates to AWS with GitHub's OIDC, so it needs no stored AWS keys.
-- **Alerts:** add an alarm for a news source that has returned nothing for 24 hours.
-- **Setup questions:**
-  - Bedrock: model access for Claude Opus 5.5, and whether to call it in eu-west-2 or through an EU cross-region inference profile. On 14 Dec Josh's IAM user had no Bedrock permissions, so neither could be checked.
-  - Which OpenAI key pays for the Newsdesk's embeddings: the deployed search API's, or a new one?
-  - Whether Pinecone can issue a read-only key for the Newsdesk.
+In progress: see [newsdesk-p2.md](newsdesk-p2.md).
 
 ## P3: key dates
 
@@ -65,3 +31,4 @@
 ## Progress notes
 
 - 2026-11-23: outline written at the end of scoping.
+- 2026-12-14: P2's details moved into [newsdesk-p2.md](newsdesk-p2.md); GA4 site stats added to the backlog.

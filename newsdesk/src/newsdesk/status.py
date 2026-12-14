@@ -23,12 +23,21 @@ class History:
     chart_published: dict[int, datetime]  # each homepage chart's `user-charts` publish date
 
 
+# What each light says in the digest. The colour shows on the tiles; the words carry the meaning.
+STALENESS_LABELS = {"green": "Fresh", "amber": "Update due", "red": "Stale"}
+NEW_ARTICLES_LABELS = {"green": "On track", "amber": "Low", "red": "None"}
+
+
 @dataclass(frozen=True)
 class Staleness:
     since: datetime  # when the last arrival happened, or the chart last changed
     working_days: int
     light: str  # "green", "amber" or "red"
     estimated: bool  # True until real history replaces the bootstrap estimate
+
+    @property
+    def label(self) -> str:
+        return STALENESS_LABELS[self.light]
 
 
 @dataclass(frozen=True)
@@ -46,6 +55,10 @@ class NewArticles:
     count: int  # new articles that arrived in the last 7 days
     light: str
     estimated: bool  # True while tracking began less than 7 days ago
+
+    @property
+    def label(self) -> str:
+        return NEW_ARTICLES_LABELS[self.light]
 
 
 @dataclass(frozen=True)

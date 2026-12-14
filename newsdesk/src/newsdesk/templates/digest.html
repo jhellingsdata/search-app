@@ -7,18 +7,18 @@
 {% set hairline = "#dcdde3" %}
 {% set page = "#f4f4f6" %}
 {% set badge = "#eb5c2e" %}{# ECO orange #}
-{% set lights = {"green": ("#00a767", "Green"), "amber": ("#f4c245", "Amber"), "red": ("#e6224b", "Red")} %}
+{% set lights = {"green": "#00a767", "amber": "#f4c245", "red": "#e6224b"} %}
 
 {% macro days(count) %}{{ "working day" if count == 1 else "working days" }}{% endmacro %}
 
 {% macro star(estimated) %}{% if estimated %}*{% endif %}{% endmacro %}
 
-{% macro tile(name, light, value, unit, estimated) %}
-<td width="33%" valign="top" style="padding:12px 14px;border:1px solid {{ hairline }};border-top:4px solid {{ lights[light][0] }};font-family:{{ font }};">
+{% macro tile(name, light, label, value, unit, estimated) %}
+<td width="33%" valign="top" style="padding:12px 14px;border:1px solid {{ hairline }};border-top:4px solid {{ lights[light] }};font-family:{{ font }};">
   <div style="font-size:12px;line-height:16px;color:{{ ink2 }};">{{ name }}</div>
   <div style="font-size:28px;line-height:34px;font-weight:700;color:{{ ink }};">{{ value }}{{ star(estimated) }}</div>
   <div style="font-size:12px;line-height:16px;color:{{ ink2 }};">{{ unit }}</div>
-  <div style="font-size:13px;line-height:18px;font-weight:700;color:{{ ink }};padding-top:8px;"><span style="color:{{ lights[light][0] }};font-size:15px;">&#9679;</span> {{ lights[light][1] }}</div>
+  <div style="font-size:13px;line-height:18px;font-weight:700;color:{{ ink }};padding-top:8px;"><span style="color:{{ lights[light] }};font-size:15px;">&#9679;</span> {{ label }}</div>
 </td>
 {% endmacro %}
 
@@ -107,17 +107,17 @@
   {{ heading("Status") }}
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
     <tr>
-      {{ tile("Homepage", status.homepage.light, status.homepage.working_days, days(status.homepage.working_days) ~ " since an article arrived", status.homepage.estimated) }}
+      {{ tile("Homepage", status.homepage.light, status.homepage.label, status.homepage.working_days, days(status.homepage.working_days) ~ " since an article arrived", status.homepage.estimated) }}
       <td width="8" style="font-size:0;">&nbsp;</td>
-      {{ tile("Homepage chart", status.chart.light, status.chart.working_days, days(status.chart.working_days) ~ " since the chart changed", status.chart.estimated) }}
+      {{ tile("Homepage chart", status.chart.light, status.chart.label, status.chart.working_days, days(status.chart.working_days) ~ " since the chart changed", status.chart.estimated) }}
       <td width="8" style="font-size:0;">&nbsp;</td>
-      {{ tile("New articles", status.new_articles.light, status.new_articles.count, "in the last 7 days (usually 3–5)", status.new_articles.estimated) }}
+      {{ tile("New articles", status.new_articles.light, status.new_articles.label, status.new_articles.count, "in the last 7 days (usually 3–5)", status.new_articles.estimated) }}
     </tr>
   </table>
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
     {{ gap(8) }}
     <tr><td style="padding:10px 14px;border:1px solid {{ hairline }};font-family:{{ font }};font-size:13px;line-height:19px;color:{{ ink }};">
-      {% if status.lead.flagged %}<span style="color:{{ lights.amber[0] }};font-size:15px;">&#9679;</span> <strong>Lead article due a change.</strong> {% else %}<strong>Lead article.</strong> {% endif %}
+      {% if status.lead.flagged %}<span style="color:{{ lights.amber }};font-size:15px;">&#9679;</span> <strong>Lead article due a change.</strong> {% else %}<strong>Lead article.</strong> {% endif %}
       <a href="{{ status.lead.url }}" style="color:{{ ink }};">{{ status.lead.title }}</a> has been at position 1 {% if status.lead.working_days %}for {{ status.lead.working_days | plural("working day") }}{{ star(status.lead.estimated) }}, {% endif %}since {{ status.lead.since | short_day }}.
     </td></tr>
   </table>

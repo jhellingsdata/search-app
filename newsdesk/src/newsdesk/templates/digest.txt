@@ -7,9 +7,9 @@
 
 STATUS
 
-Homepage: {{ status.homepage.light | title }}. {{ status.homepage.working_days | plural("working day") }}{{ star(status.homepage.estimated) }} since an article arrived.
-Homepage chart: {{ status.chart.light | title }}. {{ status.chart.working_days | plural("working day") }}{{ star(status.chart.estimated) }} since the chart changed.
-New articles: {{ status.new_articles.light | title }}. {{ status.new_articles.count }}{{ star(status.new_articles.estimated) }} in the last 7 days (usually 3–5).
+Homepage: {{ status.homepage.label }}. {{ status.homepage.working_days | plural("working day") }}{{ star(status.homepage.estimated) }} since an article arrived.
+Homepage chart: {{ status.chart.label }}. {{ status.chart.working_days | plural("working day") }}{{ star(status.chart.estimated) }} since the chart changed.
+New articles: {{ status.new_articles.label }}. {{ status.new_articles.count }}{{ star(status.new_articles.estimated) }} in the last 7 days (usually 3–5).
 {% if status.lead.flagged %}Lead article due a change{% else %}Lead article{% endif %}: {{ status.lead.title }}, at position 1 {% if status.lead.working_days %}for {{ status.lead.working_days | plural("working day") }}{{ star(status.lead.estimated) }}, {% endif %}since {{ status.lead.since | short_day }}.
 
 

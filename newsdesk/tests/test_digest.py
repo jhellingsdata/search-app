@@ -45,7 +45,7 @@ def digest(store):
 
 
 def test_the_subject_gives_the_days_status(store):
-    assert digest(store).subject == "ECO digest Wed 25 Nov: homepage amber (1 day)"
+    assert digest(store).subject == "ECO digest Wed 25 Nov: homepage update due (1 day)"
 
 
 def test_the_digest_opens_with_the_answer(store):
@@ -83,7 +83,8 @@ def test_both_versions_show_the_arrival_and_the_lights(store):
     html, text = render_html(digest(store)), render_text(digest(store))
     assert ">NEW</span>" in html
     assert "Card 1: Position 1: What did the autumn budget mean for households? (1 working day) [NEW]" in text
-    assert "Homepage: Amber. 1 working day since an article arrived." in text
+    assert "Homepage: Update due. 1 working day since an article arrived." in text
+    assert "Update due</div>" in html
 
 
 def test_long_titles_are_shortened_at_a_word():

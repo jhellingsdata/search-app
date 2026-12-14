@@ -65,7 +65,7 @@ class Digest:
     @property
     def subject(self) -> str:
         homepage = self.status.homepage
-        return f"ECO digest {short_day(self.day)}: homepage {homepage.light} ({plural(homepage.working_days, 'day')})"
+        return f"ECO digest {short_day(self.day)}: homepage {homepage.label.lower()} ({plural(homepage.working_days, 'day')})"
 
     @property
     def headline(self) -> str:

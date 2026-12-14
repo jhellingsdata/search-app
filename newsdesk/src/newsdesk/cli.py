@@ -53,11 +53,11 @@ def _describe(result: CollectResult) -> str:
             return ", estimated" if flag else ""
 
         lines += [
-            f"  homepage {status.homepage.light}: {status.homepage.working_days} working days since the last "
+            f"  homepage {status.homepage.label.lower()}: {status.homepage.working_days} working days since the last "
             f"arrival ({status.homepage.since:%d %b %H:%M}{estimate(status.homepage.estimated)})",
-            f"  chart {status.chart.light}: {status.chart.working_days} working days since it changed "
+            f"  chart {status.chart.label.lower()}: {status.chart.working_days} working days since it changed "
             f"({status.chart.since:%d %b %H:%M}{estimate(status.chart.estimated)})",
-            f"  new articles {status.new_articles.light}: {status.new_articles.count} in 7 days"
+            f"  new articles {status.new_articles.label.lower()}: {status.new_articles.count} in 7 days"
             f"{estimate(status.new_articles.estimated)}",
             f"  lead: {status.lead.title}, {status.lead.working_days} working days at position 1"
             f"{' (flagged)' if status.lead.flagged else ''}{estimate(status.lead.estimated)}",

@@ -7,7 +7,7 @@ import pytest
 from conftest import FIXTURES
 from newsdesk.arrivals import Arrival, detect_arrivals
 from newsdesk.homepage import parse_homepage
-from newsdesk.status import History, homepage_status
+from newsdesk.status import History, NewArticles, Staleness, homepage_status
 from newsdesk.workdays import parse_bank_holidays
 from newsdesk.wordpress import Article, by_url, parse_posts
 
@@ -225,3 +225,9 @@ def test_an_article_out_from_behind_the_magazine_card_keeps_an_estimated_time_on
     ]
     assert (productivity.since, productivity.working_days, productivity.estimated) == (
         datetime(2026, 10, 30, 9, 30, tzinfo=UTC), 17, True)
+
+
+def test_each_light_has_a_plain_label():
+    since = datetime(2026, 11, 23, 9, 0, tzinfo=UTC)
+    assert [Staleness(since, 0, light, False).label for light in ("green", "amber", "red")] == ["Fresh", "Update due", "Stale"]
+    assert [NewArticles(0, light, False).label for light in ("green", "amber", "red")] == ["On track", "Low", "None"]

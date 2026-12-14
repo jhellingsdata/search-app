@@ -219,3 +219,4 @@ These are proposed values not yet confirmed by Josh. Confirm them at step 8. (Jo
   - The IAM policy simulator can't check permission to use SAM's transform: it denies even a policy allowing `"Resource": "*"`. Ignore its verdict there; the real deploy worked.
 
   Next: 11.4, watching the scheduled runs on 15–17 Dec, then open the PR.
+- 2026-12-14 (evening): Josh found the digest in his inbox, not junk, and it looked right. The 12:00 collect ran on schedule. The status lights are now named in words (`DECISIONS.md`): *Fresh*, *Update due* or *Stale* for the homepage and chart, and *On track*, *Low* or *None* for new articles. 118 tests pass. The new labels aren't deployed yet.

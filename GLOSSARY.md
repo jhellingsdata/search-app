@@ -70,6 +70,10 @@ Working days since the last arrival.
 **Chart staleness**:
 Working days since the homepage chart last changed, counted in whole working days: 0 on the day it changes, then at least 1. A chart changed at 13:00 on Monday is 1 working day old until 13:00 on Wednesday.
 
+**Fresh, update due, stale**:
+The three readings of homepage staleness and chart staleness, best to worst.
+_Avoid_: green, amber, red (the colours that show them)
+
 ## News
 
 **News source**:
