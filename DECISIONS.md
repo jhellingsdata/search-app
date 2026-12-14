@@ -13,6 +13,12 @@ One line per decision, newest first. Hard-to-reverse decisions also get an ADR i
   - official statistics and data quality: official data and its problems in general (the Labour Force Survey, delayed releases such as regional productivity), not only how prices are measured. Stories about how prices are measured stay with the prices topic.
 
   The list lives in `newsdesk/src/newsdesk/priority_topics.yaml`.
+- **Opinion pieces:** a story made only of opinion pieces is kept only if it matches a priority topic. Opinion pieces can still be among the news items behind a news story. No feed gives author names (checked 14 Dec), so showing them would mean fetching article pages, which the Newsdesk doesn't do.
+- **Devolution includes local government:** councils' own powers and funding, such as taxing empty shops, count as English devolution.
+- **Stories in brief, then in detail:** each story gets a one-line gist as well as its summary. The stories page, and later the digest, lists the gists first, then each story's summary and news items. Each news item shows its publisher, a short date and its headline, newest first, so it's clear when a later news item has overtaken an earlier one.
+- **Short topic tags:** each priority topic has a tag of a word or two (Prices, Devolution, Devolved nations, Debt, Official data), shown at the top right of each story.
+- **Abbreviations:** headlines and gists use widely known abbreviations, such as BoE, ONS, OBR, IMF, GDP and PM.
+- **Fonts:** text uses Circular Std where it's installed, then Roboto loaded from Google Fonts, not Helvetica or Arial. Circular Std is licensed, so it can't be loaded from the web. Titles stay in Spectral, now loaded from Google Fonts too. This updates the 24 Nov digest style; the digest email follows in step 8.
 - **Status labels:** each light is named in words, and the colours stay. Homepage and chart staleness read *Fresh*, *Update due* or *Stale*; new articles read *On track*, *Low* or *None*. The subject line uses the same words, e.g. "homepage update due (1 day)".
 
 ## 2026-11-24: Newsdesk P1 digest review

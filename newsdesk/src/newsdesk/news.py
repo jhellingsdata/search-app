@@ -29,22 +29,24 @@ NEWS_WINDOW = timedelta(days=7)  # older items aren't news; The Economist's feed
 class NewsSource:
     slug: str  # names the source in the database and the raw archive
     name: str
+    publisher: str  # what the digest calls it: several news sources can share one publisher
     feed: str
 
 
 # The Guardian is dropped: its feeds have refused the Newsdesk's requests (HTTP 403) since 14 Dec,
 # and its API's terms require deleting content within 24 hours. See NEWS_SOURCES.md.
 NEWS_SOURCES = (
-    NewsSource("bbc-business", "BBC Business", "https://feeds.bbci.co.uk/news/business/rss.xml"),
-    NewsSource("bbc-economy", "BBC Economy", "https://feeds.bbci.co.uk/news/business/economy/rss.xml"),
-    NewsSource("bbc-politics", "BBC Politics", "https://feeds.bbci.co.uk/news/politics/rss.xml"),
-    NewsSource("ft-uk-economy", "FT UK economy", "https://www.ft.com/uk-economy?format=rss"),
-    NewsSource("ft-uk-politics", "FT UK politics", "https://www.ft.com/uk-politics?format=rss"),
-    NewsSource("ft-global-economy", "FT global economy", "https://www.ft.com/global-economy?format=rss"),
-    NewsSource("economist-britain", "The Economist, Britain", "https://www.economist.com/britain/rss.xml"),
-    NewsSource("boe-news", "Bank of England news", "https://www.bankofengland.co.uk/rss/news"),
+    NewsSource("bbc-business", "BBC Business", "BBC", "https://feeds.bbci.co.uk/news/business/rss.xml"),
+    NewsSource("bbc-economy", "BBC Economy", "BBC", "https://feeds.bbci.co.uk/news/business/economy/rss.xml"),
+    NewsSource("bbc-politics", "BBC Politics", "BBC", "https://feeds.bbci.co.uk/news/politics/rss.xml"),
+    NewsSource("ft-uk-economy", "FT UK economy", "FT", "https://www.ft.com/uk-economy?format=rss"),
+    NewsSource("ft-uk-politics", "FT UK politics", "FT", "https://www.ft.com/uk-politics?format=rss"),
+    NewsSource("ft-global-economy", "FT global economy", "FT", "https://www.ft.com/global-economy?format=rss"),
+    NewsSource("economist-britain", "The Economist, Britain", "The Economist", "https://www.economist.com/britain/rss.xml"),
+    NewsSource("boe-news", "Bank of England news", "BoE", "https://www.bankofengland.co.uk/rss/news"),
 )
 SOURCE_NAMES = {source.slug: source.name for source in NEWS_SOURCES}
+PUBLISHERS = {source.slug: source.publisher for source in NEWS_SOURCES}
 
 
 @dataclass(frozen=True)

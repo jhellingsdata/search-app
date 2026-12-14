@@ -197,4 +197,28 @@ Each step ends on its completion criterion. Steps 2–9 run in order. Steps 10 a
   - **Step 5 built**, test first: `stories.py`, the brief to Claude in `templates/stories_brief.txt`, three tables for stories, and `newsdesk stories`. The code (not Claude) keeps the top 5 economics stories plus every story matching a priority topic, drops news item ids that weren't sent, and fails without storing anything on a refusal or a cut-off reply. The Lambda package still builds (25 MB).
   - **First dry run** on the deployed database: 47 news items gave 8 stories in 34 seconds. It used 6,228 input and 2,675 output tokens, about $0.09 at the estimated price. Afterwards the brief gained British date style ("17 December" rather than "December 17").
 
-  Next: Josh reads the stories on two more days of news (step 5's criterion is three). Open questions for Josh: whether opinion pieces (an FT column became story 8) should count as stories, and whether councils' powers over empty shops count as English devolution. Josh builds and deploys the search API image (step 10).
+  - **Josh's review of the first run:** the page looks great and the links are useful, but it's too long. Josh's answers: keep opinion pieces when they match a priority topic, and councils' powers count as devolution (`DECISIONS.md`).
+  - **Changes from that review**, test first:
+    - Each story gets a one-line gist, and the page opens with them as an "In brief" list, then the detail.
+    - Summaries are capped at 50 words.
+    - Each news item shows only its publisher and headline, so "FT: …" rather than "FT global economy, FT UK economy · Mon 14 Dec 15:46: …".
+    - A story made only of opinion pieces is kept only if it matches a priority topic.
+    - The devolution topic now names councils' powers and funding.
+  - **Second run** (16:54): 8 stories again, about $0.09. The FT column on green targets dropped out, and a story on US chip controls took its place.
+  - **No feed gives author names**, so opinion pieces can't show their authors without fetching article pages (`NEWS_SOURCES.md`).
+
+  - **Josh's second review:** fonts should be ECO's or LSE's, not Helvetica. Topic tags should be short, and sit at the top right of each card. News items need their dates back, as a short date. Headlines can use widely known abbreviations. All four are done, test first (`DECISIONS.md`); the third run (17:17, about $0.11) shows them.
+  - **Claude through Josh's Anthropic API key?** Josh asked about using it alongside Bedrock, and has added `ANTHROPIC_API_KEY` to `Search-app-env`. That environment holds all its keys as plain-text environment variables. Recommended to Josh:
+    - keep Bedrock as the deployed Newsdesk's only route;
+    - remove the Anthropic key from `Search-app-env`, since the search API doesn't call Claude;
+    - move the search API's keys to Parameter Store, which Elastic Beanstalk can load as environment variables at startup.
+
+  - **End of day:**
+    - Josh removed `ANTHROPIC_API_KEY` from `Search-app-env`, and will move its other keys to Parameter Store on 15 Dec.
+    - All four alarms are OK; the empty news source alarm cleared at 14:27 UTC after its test.
+    - The 16:00 collect wrote the database.
+
+  Next:
+  - Step 5: Josh reads the stories on two more days of news (the criterion is three): `uv run newsdesk stories --deployed` each day after the 07:30 digest.
+  - Step 10: Josh moves the search API's keys to Parameter Store, as environment secrets, then builds and deploys its image from this branch.
+  - Then step 6 (matching), test first, starting with the recency boost formula for Josh to approve.

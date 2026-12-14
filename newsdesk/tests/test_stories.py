@@ -22,9 +22,9 @@ from newsdesk.store import Store
 NOW = datetime(2026, 12, 15, 7, 30, tzinfo=UTC)  # Tuesday's digest
 LAST_DIGEST = datetime(2026, 12, 14, 7, 30, tzinfo=UTC)
 TOPICS = (
-    PriorityTopic("Debt and government bond markets", "Borrowing, gilts and the fiscal rules.",
+    PriorityTopic("Debt and government bond markets", "Debt", "Borrowing, gilts and the fiscal rules.",
                   ("Gilt yields climb to their highest level since 1998",)),
-    PriorityTopic("English devolution", "Powers and money for England's regions.",
+    PriorityTopic("English devolution", "Devolution", "Powers and money for England's regions.",
                   ("Metro mayors given single funding pots",)),
 )
 
@@ -70,9 +70,10 @@ def sent(request) -> dict[str, str]:
     return {m["headline"]: m["id"] for m in re.finditer(r"^(?P<id>n\d+) · .*\n(?P<headline>.+)$", news_text(request), re.M)}
 
 
-def story(headline, *items, economic=True, topic="none", summary="What happened, and why it matters."):
-    return {"headline": headline, "summary": summary, "news_items": list(items),
-            "economic_angle": economic, "priority_topic": topic}
+def story(headline, *items, economic=True, topic="none", opinion=False, summary="What happened, and why it matters.",
+          gist="The point, in one line."):
+    return {"headline": headline, "gist": gist, "summary": summary, "news_items": list(items),
+            "economic_angle": economic, "opinion": opinion, "priority_topic": topic}
 
 
 def replying(*stories):
@@ -145,7 +146,8 @@ def test_asks_opus_in_london_for_a_reply_in_a_fixed_shape(store):
     story_schema = schema["properties"]["stories"]["items"]
     assert story_schema["properties"]["priority_topic"]["enum"] == [
         "Debt and government bond markets", "English devolution", "none"]
-    assert set(story_schema["required"]) == {"headline", "summary", "news_items", "economic_angle", "priority_topic"}
+    assert set(story_schema["required"]) == {"headline", "gist", "summary", "news_items", "economic_angle", "opinion",
+                                             "priority_topic"}
     assert "temperature" not in request
 
 
@@ -157,6 +159,7 @@ def test_the_brief_describes_every_priority_topic_with_its_examples(store):
         assert topic.name in system and topic.description in system
         assert all(example in system for example in topic.examples)
     assert "British English" in system
+    assert "BoE" in system  # widely known abbreviations keep headlines and gists short
 
 
 # How the reply is checked and selected
@@ -165,13 +168,15 @@ def test_the_brief_describes_every_priority_topic_with_its_examples(store):
 def test_the_reply_becomes_ranked_stories_linked_to_their_news_items(store):
     claude = FakeClaude(replying(
         story("Borrowing overshoots and gilt yields rise", GILTS.headline, BORROWING.headline,
-              topic="Debt and government bond markets", summary="Borrowing was £17bn in November."),
+              topic="Debt and government bond markets", summary="Borrowing was £17bn in November.",
+              gist="Borrowing overshoots, pushing up gilt yields"),
         story("Mayors gain transport powers", MAYORS.headline, economic=False, topic="English devolution"),
     ))
     run = make_stories(store, claude, NOW, TOPICS)
     first, second = run.stories
     assert (first.rank, first.headline, first.summary) == (1, "Borrowing overshoots and gilt yields rise",
                                                            "Borrowing was £17bn in November.")
+    assert first.gist == "Borrowing overshoots, pushing up gilt yields" and not first.opinion
     assert set(first.links) == {GILTS.link, BORROWING.link}
     assert first.priority_topic == "Debt and government bond markets" and first.economic_angle
     assert (second.rank, second.links, second.priority_topic) == (2, (MAYORS.link,), "English devolution")
@@ -200,6 +205,17 @@ def test_stories_without_an_economic_angle_are_dropped_unless_they_match_a_prior
     ))
     run = make_stories(store, claude, NOW, TOPICS)
     assert [(s.rank, s.headline) for s in run.stories] == [(1, "Mayors gain transport powers"), (2, "Borrowing overshoots")]
+
+
+def test_a_story_made_only_of_opinion_pieces_is_kept_only_if_it_matches_a_priority_topic(store):
+    claude = FakeClaude(replying(
+        story("Columnist says the high street needs help", FOOTBALL.headline, opinion=True),
+        story("Columnist backs more powers for mayors", MAYORS.headline, opinion=True, topic="English devolution"),
+        story("Borrowing overshoots", BORROWING.headline),
+    ))
+    run = make_stories(store, claude, NOW, TOPICS)
+    assert [(s.headline, s.opinion) for s in run.stories] == [
+        ("Columnist backs more powers for mayors", True), ("Borrowing overshoots", False)]
 
 
 def test_keeps_the_top_economics_stories_and_every_priority_topic_story(store):
@@ -245,19 +261,52 @@ def test_the_run_is_stored_with_its_tokens_and_estimated_cost(store):
 def test_the_priority_topics_ship_with_the_package():
     topics = load_priority_topics()
     assert len(topics) == 5
-    assert len({t.name for t in topics}) == 5
+    assert len({t.name for t in topics}) == len({t.tag for t in topics}) == 5
     assert all(t.description and len(t.examples) >= 3 for t in topics)
+    assert all(len(t.tag) <= 16 for t in topics)
     assert "Official statistics and data quality" in {t.name for t in topics}
 
 
-def test_the_dry_run_page_shows_each_story_with_its_sources_tokens_and_cost(store):
+def test_the_dry_run_page_shows_each_story_in_brief_then_in_detail_with_tokens_and_cost(store):
     claude = FakeClaude(replying(
         story("Borrowing overshoots and gilt yields rise", GILTS.headline, BORROWING.headline,
-              topic="Debt and government bond markets"),
+              topic="Debt and government bond markets", gist="Borrowing overshoots, pushing up gilt yields"),
+        story("Columnist backs more powers for mayors", MAYORS.headline, opinion=True, topic="English devolution"),
     ))
     run = make_stories(store, claude, NOW, TOPICS)
-    page = render_stories(run, store)
-    assert "Borrowing overshoots and gilt yields rise" in page
-    assert "Debt and government bond markets" in page
-    assert GILTS.headline in page and "FT UK economy" in page and GILTS.link in page
+    page = render_stories(run, store, TOPICS)
+    brief, detail = page.split("In detail")
+    assert "Borrowing overshoots, pushing up gilt yields" in brief
+    assert "Borrowing overshoots and gilt yields rise" in detail
+    assert "Opinion" in page
+
+
+def test_priority_topics_show_as_short_tags(store):
+    claude = FakeClaude(replying(story("Borrowing overshoots", BORROWING.headline, topic="Debt and government bond markets")))
+    page = render_stories(make_stories(store, claude, NOW, TOPICS), store, TOPICS)
+    assert '<span class="tag">Debt</span>' in page
+    assert "Debt and government bond markets" not in page
+
+
+def test_each_news_item_shows_its_publisher_and_date_newest_first(store):
+    # The date shows at a glance whether a later news item has overtaken an earlier one.
+    claude = FakeClaude(replying(story("Borrowing overshoots", GILTS.headline, OLD.headline, BORROWING.headline)))
+    page = render_stories(make_stories(store, claude, NOW, TOPICS, since=at(13, 9)), store, TOPICS)
+    lines = [f'BBC, 14 Dec: <a href="{BORROWING.link}">{BORROWING.headline}</a>',
+             f'FT, 14 Dec: <a href="{GILTS.link}">{GILTS.headline}</a>',
+             f'BBC, 13 Dec: <a href="{OLD.link}">{OLD.headline}</a>']
+    assert all(line in page for line in lines)
+    assert page.index(lines[0]) < page.index(lines[1]) < page.index(lines[2])
+    assert "FT UK economy" not in page and "BBC Economy" not in page
+
+
+def test_the_page_uses_eco_fonts_loaded_from_the_web(store):
+    page = render_stories(make_stories(store, FakeClaude(replying()), NOW, TOPICS), store, TOPICS)
+    assert "'Circular Std', Roboto" in page and "fonts.googleapis.com" in page
+    assert "Helvetica" not in page and "Arial" not in page
+
+
+def test_the_page_ends_with_the_tokens_and_cost(store):
+    claude = FakeClaude(replying(story("Borrowing overshoots", BORROWING.headline)))
+    page = render_stories(make_stories(store, claude, NOW, TOPICS), store, TOPICS)
     assert "12,000" in page and "3,000" in page and "$0.12" in page

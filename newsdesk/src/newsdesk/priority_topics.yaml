@@ -2,11 +2,13 @@
 # is always included in the digest and highlighted, even without an obvious economic angle. They
 # shape the news side only, not how ECO articles are ranked (DECISIONS.md, round 1).
 #
-# Each topic has a name, a one-line description, and example headlines of the kind it should
-# catch. The examples show Claude what counts; they aren't keywords to match word for word.
+# Each topic has a name, a short tag for the digest, a one-line description, and example headlines
+# of the kind it should catch. The examples show Claude what counts; they aren't keywords to match
+# word for word.
 # Reviewed by Josh on 14 Dec 2026, who added the last two topics. Each story matches at most one.
 
 - name: Prices and price measurement
+  tag: Prices
   description: >-
     How prices are changing and how they are measured: inflation and its official statistics (CPI,
     CPIH, PPI), and new sources of price data such as prices scraped from retailers' websites.
@@ -19,9 +21,11 @@
     - Bank of England warns services inflation is proving sticky
 
 - name: English devolution and Mayoral Strategic Authorities
+  tag: Devolution
   description: >-
     The transfer of powers and funding from Whitehall to England's regions, especially to
-    combined authorities and their mayors, and the reorganisation of local government.
+    combined authorities and their mayors; the reorganisation of local government; and the powers
+    and funding of local councils, such as new local taxes.
   examples:
     - Six new mayoral strategic authorities to be created
     - Metro mayors given single funding pots for housing, transport and skills
@@ -31,6 +35,7 @@
     - Treasury hands combined authorities new powers over business rates
 
 - name: Regional growth in the devolved nations
+  tag: Devolved nations
   description: >-
     Economic growth, productivity, jobs and policy in Wales, Scotland and Northern Ireland, and
     how they compare with each other and with England's regions.
@@ -43,6 +48,7 @@
     - Investment zone in South Wales promises thousands of jobs
 
 - name: Debt and government bond markets
+  tag: Debt
   description: >-
     Government borrowing and how it is financed: public debt and the fiscal rules, the cost of
     debt interest, gilt yields and the gilt market, and the Bank of England's sales of the bonds it
@@ -56,6 +62,7 @@
     - Global bond sell-off spreads as investors worry about US debt
 
 - name: Official statistics and data quality
+  tag: Official data
   description: >-
     How official statistics are collected, measured and published, and problems with them: the
     quality of surveys such as the Labour Force Survey, delayed or cancelled releases, large

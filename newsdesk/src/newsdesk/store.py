@@ -113,8 +113,10 @@ CREATE TABLE IF NOT EXISTS stories (
     run_id INTEGER NOT NULL REFERENCES story_runs (id),
     rank INTEGER NOT NULL,  -- 1 is the most important
     headline TEXT NOT NULL,
+    gist TEXT NOT NULL,  -- the story in one line
     summary TEXT NOT NULL,
     economic_angle INTEGER NOT NULL,
+    opinion INTEGER NOT NULL,  -- drawn only from opinion pieces
     priority_topic TEXT,
     PRIMARY KEY (run_id, rank)
 );
@@ -382,8 +384,10 @@ class Store:
                  run.input_tokens, run.output_tokens, run.cost_usd),
             ).lastrowid
             self.db.executemany(
-                "INSERT INTO stories (run_id, rank, headline, summary, economic_angle, priority_topic) VALUES (?, ?, ?, ?, ?, ?)",
-                [(run_id, s.rank, s.headline, s.summary, s.economic_angle, s.priority_topic) for s in run.stories],
+                "INSERT INTO stories (run_id, rank, headline, gist, summary, economic_angle, opinion, priority_topic)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                [(run_id, s.rank, s.headline, s.gist, s.summary, s.economic_angle, s.opinion, s.priority_topic)
+                 for s in run.stories],
             )
             self.db.executemany(
                 "INSERT INTO story_news_items (run_id, rank, position, link) VALUES (?, ?, ?, ?)",
@@ -405,9 +409,11 @@ class Store:
         ):
             links.setdefault(rank, []).append(link)
         stories = tuple(
-            Story(rank, headline, summary, tuple(links.get(rank, ())), bool(economic_angle), priority_topic)
-            for rank, headline, summary, economic_angle, priority_topic in self.db.execute(
-                "SELECT rank, headline, summary, economic_angle, priority_topic FROM stories WHERE run_id = ? ORDER BY rank",
+            Story(rank, headline, gist, summary, tuple(links.get(rank, ())), bool(economic_angle), bool(opinion),
+                  priority_topic)
+            for rank, headline, gist, summary, economic_angle, opinion, priority_topic in self.db.execute(
+                "SELECT rank, headline, gist, summary, economic_angle, opinion, priority_topic"
+                " FROM stories WHERE run_id = ? ORDER BY rank",
                 (run_id,),
             )
         )

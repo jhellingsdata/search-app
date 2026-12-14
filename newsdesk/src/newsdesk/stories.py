@@ -1,15 +1,16 @@
 """Group the news into stories (P2 step 5), with one call to Claude Opus 5.5 on Bedrock in London.
 
 Claude gets the news items first seen since the last digest. It groups them into stories, ranks
-them, writes a headline and summary for each, and says whether each has an economic angle and
-which priority topic it matches. The code then checks the reply, keeps the top economics stories
-and every story matching a priority topic, and stores the result.
+them, writes a headline, a one-line gist and a short summary for each, and says whether each has
+an economic angle, whether it rests only on opinion pieces, and which priority topic it matches.
+The code then checks the reply, keeps the top economics stories and every story matching a
+priority topic, and stores the result.
 
 Deployed, the client is `anthropic.AnthropicBedrock(aws_region=BEDROCK_REGION)`, which signs
 requests with the function's own AWS credentials (DECISIONS.md, 14 Dec 2026: Claude in London).
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from importlib.resources import files
 
@@ -18,7 +19,7 @@ from jinja2 import Environment, PackageLoader, select_autoescape
 from pydantic import BaseModel, ValidationError
 
 from newsdesk.clock import UK
-from newsdesk.news import SOURCE_NAMES
+from newsdesk.news import PUBLISHERS, SOURCE_NAMES
 
 BEDROCK_REGION = "eu-west-2"
 BEDROCK_MODEL = "anthropic.claude-opus-5-5"
@@ -46,6 +47,7 @@ class StoriesFailed(RuntimeError):
 @dataclass(frozen=True)
 class PriorityTopic:
     name: str
+    tag: str  # a word or two, for the page and the digest
     description: str
     examples: tuple[str, ...]
 
@@ -54,9 +56,11 @@ class PriorityTopic:
 class Story:
     rank: int  # 1 is the most important
     headline: str
+    gist: str  # the story and why it matters, in one line
     summary: str
     links: tuple[str, ...]  # the news items it draws on
     economic_angle: bool
+    opinion: bool  # drawn only from opinion pieces, not from reporting
     priority_topic: str | None
 
 
@@ -76,7 +80,7 @@ def load_priority_topics(text: str | None = None) -> tuple[PriorityTopic, ...]:
     """The priority topics in priority_topics.yaml, which ships inside the package."""
     text = text if text is not None else files("newsdesk").joinpath("priority_topics.yaml").read_text()
     return tuple(
-        PriorityTopic(topic["name"], " ".join(topic["description"].split()), tuple(topic["examples"]))
+        PriorityTopic(topic["name"], topic["tag"], " ".join(topic["description"].split()), tuple(topic["examples"]))
         for topic in yaml.safe_load(text)
     )
 
@@ -116,6 +120,15 @@ def make_stories(store, client, now: datetime, topics: tuple[PriorityTopic, ...]
     return run
 
 
+def _publishers(item) -> str:
+    """Who published a news item, once each: "FT" for an item in two FT sections."""
+    return ", ".join(dict.fromkeys(PUBLISHERS.get(source, source) for source in item.sources))
+
+
+def _uk_day(moment: datetime) -> str:
+    return moment.astimezone(UK).strftime("%-d %b")
+
+
 def _uk_time(moment: datetime) -> str:
     return moment.astimezone(UK).strftime("%a %-d %b %H:%M")
 
@@ -133,12 +146,14 @@ def _reply_schema(topics: tuple[PriorityTopic, ...]) -> dict:
         "type": "object",
         "properties": {
             "headline": {"type": "string"},
+            "gist": {"type": "string"},
             "summary": {"type": "string"},
             "news_items": {"type": "array", "items": {"type": "string"}},
             "economic_angle": {"type": "boolean"},
+            "opinion": {"type": "boolean"},
             "priority_topic": {"type": "string", "enum": [topic.name for topic in topics] + [NO_TOPIC]},
         },
-        "required": ["headline", "summary", "news_items", "economic_angle", "priority_topic"],
+        "required": ["headline", "gist", "summary", "news_items", "economic_angle", "opinion", "priority_topic"],
         "additionalProperties": False,
     }
     return {
@@ -151,9 +166,11 @@ def _reply_schema(topics: tuple[PriorityTopic, ...]) -> dict:
 
 class _ReplyStory(BaseModel):
     headline: str
+    gist: str
     summary: str
     news_items: list[str]
     economic_angle: bool
+    opinion: bool
     priority_topic: str
 
 
@@ -181,31 +198,36 @@ def _read_reply(message, by_id: dict, topic_names: set[str]) -> list[Story]:
         if not links:
             continue
         topic = candidate.priority_topic if candidate.priority_topic in topic_names else None
-        stories.append(Story(0, candidate.headline.strip(), candidate.summary.strip(), links,
-                             candidate.economic_angle, topic))
+        stories.append(Story(0, candidate.headline.strip(), candidate.gist.strip(), candidate.summary.strip(), links,
+                             candidate.economic_angle, candidate.opinion, topic))
     return stories
 
 
 def _select(candidates: list[Story]) -> tuple[Story, ...]:
     """Every story matching a priority topic, and the top economics stories, ranked in Claude's order.
-    A story with neither is dropped."""
+    A story with neither is dropped, and so is one made only of opinion pieces unless it matches a
+    priority topic (DECISIONS.md, 14 Dec 2026)."""
     kept, economics = [], 0
     for story in candidates:
         if story.priority_topic is None:
-            if not story.economic_angle or economics == ECONOMICS_STORIES:
+            if not story.economic_angle or story.opinion or economics == ECONOMICS_STORIES:
                 continue
             economics += 1
         kept.append(story)
-    return tuple(
-        Story(rank, s.headline, s.summary, s.links, s.economic_angle, s.priority_topic)
-        for rank, s in enumerate(kept, start=1)
-    )
+    return tuple(replace(story, rank=rank) for rank, story in enumerate(kept, start=1))
 
 
-def render_stories(run: StoriesRun, store) -> str:
-    """A page for reviewing a run's stories: each with its news items, then the tokens and cost."""
+def render_stories(run: StoriesRun, store, topics: tuple[PriorityTopic, ...] | None = None) -> str:
+    """A page for reviewing a run's stories: each in one line, then in detail with its news items
+    (newest first), then the tokens and cost."""
+    topics = topics if topics is not None else load_priority_topics()
     items = store.news_items_by_link({link for story in run.stories for link in story.links})
+    news_items = {
+        story.rank: sorted((items[link] for link in story.links), key=lambda item: item.published, reverse=True)
+        for story in run.stories
+    }
     return _templates.get_template("stories.html").render(
-        run=run, items=items, source_names=SOURCE_NAMES, uk_time=_uk_time, model_name=MODEL_NAME,
+        run=run, news_items=news_items, tags={topic.name: topic.tag for topic in topics},
+        publishers=_publishers, uk_time=_uk_time, uk_day=_uk_day, model_name=MODEL_NAME,
         input_price=INPUT_PRICE * 1_000_000, output_price=OUTPUT_PRICE * 1_000_000,
     )

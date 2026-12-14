@@ -13,6 +13,7 @@ The list the code polls is `NEWS_SOURCES` in [`src/newsdesk/news.py`](src/newsde
 - **Asking only for changes.** Where a feed sends an `ETag` or `Last-Modified` header, the next poll sends `If-None-Match` or `If-Modified-Since`, and an unchanged feed answers `304 Not Modified` with no body. The FT and The Economist support this; the BBC and the Bank of England don't.
 - **Timeouts and retries.** Each request times out after 15 seconds. There are no retries within a run: a failed feed is tried again at the next collect, 2 hours later.
 - **Parsing.** The Newsdesk parses the raw bytes, so the feed's own encoding declaration applies. It strips tracking parameters from links (see `canonical_link`), so the same item matches across feeds. It ignores items more than 7 days old.
+- **What the feeds carry.** Each item has a headline, standfirst, link and publish time, and nothing else. No feed gives author names or says which items are opinion pieces (checked 14 Dec), so Claude tells opinion pieces apart by their wording.
 - **Where requests come from.** Deployed, they come from AWS Lambda in eu-west-2, on AWS's shared IP ranges. Local runs come from whoever runs `uv run newsdesk collect --local`.
 - **When a source fails.** The run records the outcome in `news_polls` and carries on. A source that gives nothing for 24 hours triggers the empty news source alarm, and the digest's health line names it.
 

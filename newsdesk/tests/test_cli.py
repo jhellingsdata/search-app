@@ -25,8 +25,9 @@ def test_stories_writes_a_review_page_from_the_local_database(tmp_path, monkeypa
     store.close()
 
     def reply(request):
-        return {"stories": [{"headline": "Gilt yields rise", "summary": "Ten-year yields rose.", "news_items": ["n1"],
-                             "economic_angle": True, "priority_topic": "Debt and government bond markets"}]}
+        return {"stories": [{"headline": "Gilt yields rise", "gist": "Gilt yields rise", "summary": "Ten-year yields rose.",
+                             "news_items": ["n1"], "economic_angle": True, "opinion": False,
+                             "priority_topic": "Debt and government bond markets"}]}
 
     monkeypatch.setattr(cli, "LOCAL_DIR", tmp_path)
     monkeypatch.setattr(cli, "claude_client", lambda: FakeClaude(reply))
