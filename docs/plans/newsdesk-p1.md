@@ -1,6 +1,6 @@
 # Newsdesk P1: homepage tracker and homepage-only digest
 
-**Status:** in progress. Steps 1–9 are done; step 10 (Josh's one-off setup) is next.
+**Status:** in progress. Deployed on 14 Dec 2026. Steps 1–10 are done, and step 11 (watching 3 working days of scheduled runs) is under way.
 **Decisions:** `DECISIONS.md` (rounds 1–4, 23 Nov 2026) and [ADR 0001](../adr/0001-newsdesk-serverless-on-aws-with-sqlite-in-s3.md)
 **Later phases:** [newsdesk-roadmap.md](newsdesk-roadmap.md)
 
@@ -118,7 +118,7 @@ Each step ends on its completion criterion. Steps 1–8 run entirely locally; st
 
   *Done when* `sam validate --lint` passes and the package script builds a zip.
 
-- [ ] **10. [Josh] Do the one-off setup.** An agent can generate an interactive walkthrough with the `wizard` skill.
+- [x] **10. [Josh] Do the one-off setup.** Items 3–7 done 14 Dec. An agent can generate an interactive walkthrough with the `wizard` skill.
   1. ~~Install the SAM CLI: `brew install aws-sam-cli`.~~ Done 23 Nov (SAM CLI 1.174.0, AWS CLI 2.42.1).
   2. ~~Set up AWS credentials.~~ Done 23 Nov. The default profile signs in to eu-west-2, in the same account as the search API's Elastic Beanstalk environment.
   3. Add the CloudFormation and SSM permissions the deploy needs (listed in the README's *Deploy* section). On 26 Nov Josh's IAM user had neither, so the wizard couldn't run.
@@ -204,3 +204,18 @@ These are proposed values not yet confirmed by Josh. Confirm them at step 8. (Jo
   - Steps 8–9 are still uncommitted, and `newsdesk-p1` hasn't been pushed.
 
   Next: commit and push the branch, add the deploy policy (10.3), then 10.4–10.7 and step 11.
+- 2026-12-14 (later): Josh finished step 10 with the wizard, and the stack deployed at 11:08 UTC. Step 11 so far:
+  - **11.1 done.** A collect run by hand built the database in S3 from scratch, taking 6 seconds and 114 MB. It held 16 cards with no flags, 1,138 cached articles and 75 bank holidays, and it archived the raw page. The ECO site didn't block requests from AWS.
+  - **11.2, waiting on Josh.** A digest run by hand sent "ECO digest Mon 14 Dec: homepage green (0 days)" to both recipients, with no bounces. Its lights agree with WordPress:
+    - homepage green: the lead article was published at 08:56 that morning
+    - new articles green: 3 in 7 days
+    - chart red: chart 35271 is unchanged since 23 Nov
+
+    Josh still needs to check how it looks in Outlook and Gmail.
+  - **11.3 done.** Every alarm went into alarm and sent its email through SNS:
+    - missed collect: when the stack was created, clearing after the first collect
+    - function errors: by invoking the function with an invalid run type
+    - flagged snapshot: by sending a test datapoint straight to CloudWatch
+  - The IAM policy simulator can't check permission to use SAM's transform: it denies even a policy allowing `"Resource": "*"`. Ignore its verdict there; the real deploy worked.
+
+  Next: 11.4, watching the scheduled runs on 15–17 Dec, then open the PR.

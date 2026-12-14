@@ -2,6 +2,10 @@
 
 One line per decision, newest first. Hard-to-reverse decisions also get an ADR in [`docs/adr/`](docs/adr/), linked from their line. Domain terms are defined in [`GLOSSARY.md`](GLOSSARY.md).
 
+## 2026-12-14: Newsdesk P1 deploy
+
+- **Digest recipients:** from P1, the digest goes to Josh and one other address (in SSM, like every address), not to Josh alone. The full team rollout stays in P4.
+
 ## 2026-11-24: Newsdesk P1 digest review
 
 - **New-articles light:** green at 3 or more new articles in 7 days, amber at 1–2, red at none. To adjust after deploying if needed.

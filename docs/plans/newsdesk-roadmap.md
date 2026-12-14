@@ -37,7 +37,7 @@
   - It authenticates to AWS with GitHub's OIDC, so it needs no stored AWS keys.
 - **Alerts:** add an alarm for a news source that has returned nothing for 24 hours.
 - **Setup questions:**
-  - Bedrock: model access for Claude Opus 5.5, and whether to call it in eu-west-2 or through an EU cross-region inference profile.
+  - Bedrock: model access for Claude Opus 5.5, and whether to call it in eu-west-2 or through an EU cross-region inference profile. On 14 Dec Josh's IAM user had no Bedrock permissions, so neither could be checked.
   - Which OpenAI key pays for the Newsdesk's embeddings: the deployed search API's, or a new one?
   - Whether Pinecone can issue a read-only key for the Newsdesk.
 
@@ -60,6 +60,7 @@
 - **Think tanks:** use them (Resolution Foundation, IFS, NIESR) as a research input, separate from the news.
 - **Deploys from CI:** deploy the Newsdesk from GitHub Actions through OIDC.
 - **API restart:** restart the Elastic Beanstalk API automatically after `--upload-s3`, so `/stats` and `/categories` never lag.
+- **Site stats:** add ECO's web stats to the digest from the Google Analytics 4 Data API. Josh manages GA4. Which figures to report is to be decided; one option is whether re-posts draw readers.
 
 ## Progress notes
 
