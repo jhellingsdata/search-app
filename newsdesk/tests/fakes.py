@@ -103,3 +103,43 @@ class FakeSSM:
 
     def get_parameter(self, Name):
         return {"Parameter": {"Name": Name, "Value": self.parameters[Name]}}
+
+
+class FakeClaude:
+    """Stands in for the Anthropic client on Bedrock: answers `messages.stream` with a canned
+    reply, built as a real SDK Message, and records every request it was sent. The reply can be a
+    function of the request, since it refers to news items by the ids the request gave them."""
+
+    def __init__(self, reply=None, *, stop_reason="end_turn", stop_details=None,
+                 input_tokens=12_000, output_tokens=3_000):
+        self.reply = reply if reply is not None else {"stories": []}
+        self.stop_reason, self.stop_details = stop_reason, stop_details
+        self.input_tokens, self.output_tokens = input_tokens, output_tokens
+        self.requests = []
+        self.messages = self
+
+    def stream(self, **request):
+        from anthropic.types import Message
+
+        self.requests.append(request)
+        reply = self.reply(request) if callable(self.reply) else self.reply
+        return _FakeStream(Message.model_validate({
+            "id": "msg_test", "type": "message", "role": "assistant", "model": "claude-opus-5-5",
+            "content": [{"type": "text", "text": json.dumps(reply)}],
+            "stop_reason": self.stop_reason, "stop_sequence": None, "stop_details": self.stop_details,
+            "usage": {"input_tokens": self.input_tokens, "output_tokens": self.output_tokens},
+        }))
+
+
+class _FakeStream:
+    def __init__(self, message):
+        self.message = message
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def get_final_message(self):
+        return self.message

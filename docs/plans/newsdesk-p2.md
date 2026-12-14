@@ -1,6 +1,6 @@
 # Newsdesk P2: news and re-post ideas
 
-**Status:** in progress. Steps 1–3 are done, and the feed polling (8 feeds) is deployed. Step 4 is drafted. The backend part of step 10 is done. Waiting on Josh: the review of the priority topics.
+**Status:** in progress. Steps 1–4 are done, and the feed polling (8 feeds) is deployed. Step 5 is next. The backend part of step 10 is done, and the search API's redeploy is waiting.
 **Decisions:** `DECISIONS.md`, especially round 2 (23 Nov 2026) and 14 Dec 2026
 **Builds on:** [newsdesk-p1.md](newsdesk-p1.md). **Later phases:** [newsdesk-roadmap.md](newsdesk-roadmap.md)
 
@@ -51,8 +51,8 @@ Each step ends on its completion criterion. Steps 2–9 run in order. Steps 10 a
 
   *Done when* the deployed collect runs store news items in S3, and the new alarm has been tripped once.
 
-- [ ] **4. Draft the priority topics.** Drafted 14 Dec; waiting for Josh's review.
-  - Write `newsdesk/priority_topics.yaml` with the three topics in `DECISIONS.md` round 1.
+- [x] **4. Draft the priority topics.** Done 14 Dec. Josh reviewed the three drafted topics and added two more (`DECISIONS.md`, 14 Dec).
+  - Write `newsdesk/src/newsdesk/priority_topics.yaml` with the topics in `DECISIONS.md` round 1, and the two added on 14 Dec.
   - Give each a name, a one-line description and a few example phrasings that a matching headline might use.
 
   *Done when* Josh has approved the file.
@@ -69,7 +69,7 @@ Each step ends on its completion criterion. Steps 2–9 run in order. Steps 10 a
   - Stories with no economic angle are dropped, unless they match a priority topic.
   - The prompt carries a short style brief, written fresh in the spirit of `writing_guide.md`: answer first, concrete wording, British English. It doesn't copy the guide.
   - Tests use a stand-in Claude client. They check which news items are sent and how the reply is validated and stored.
-  - `uv run newsdesk stories --local --dry-run` writes the stories to `newsdesk/local/stories-<date>.html`, with the tokens used and the cost.
+  - `uv run newsdesk stories --deployed` (or `--local`) writes the stories to `newsdesk/local/stories-<date>-<time>.html`, with the tokens used and the cost. `--deployed` reads a copy of the deployed database, so dry runs see the real news history; the copy is never written back.
 
   *Done when* Josh has read the dry-run stories for at least 3 different days of real news and approved them.
 
@@ -165,7 +165,7 @@ Each step ends on its completion criterion. Steps 2–9 run in order. Steps 10 a
 
   Next: Josh decides about the Guardian, attaches the Bedrock policy and approves the step 3 deploy.
 - 2026-12-14 (evening):
-  - **Step 4 drafted:** `newsdesk/priority_topics.yaml`, for Josh to review.
+  - **Step 4 drafted:** `newsdesk/src/newsdesk/priority_topics.yaml`, for Josh to review.
   - **Step 10, the backend part:**
     - `ArticleEmbeddingProcessor` uses OpenRouter when `OPENROUTER_API_KEY` is set, and OpenAI otherwise.
     - The tracking file still records `text-embedding-3-small`, so nothing gets re-embedded.
@@ -188,3 +188,13 @@ Each step ends on its completion criterion. Steps 2–9 run in order. Steps 10 a
   - **The Guardian dropped.** Josh first chose its Open Platform API, but its terms require deleting content within 24 hours. After reading them, Josh dropped the Guardian instead (`DECISIONS.md`).
 
   Next: step 5, once Josh has reviewed the priority topics. Separately, the search API still needs `OPENROUTER_API_KEY` (step 10).
+- 2026-12-14 (evening, later):
+  - **Step 4 done.** Josh reviewed the priority topics and added two: debt and government bond markets, and official statistics and data quality (`DECISIONS.md`). The file moved into the package, as `newsdesk/src/newsdesk/priority_topics.yaml`, so it ships with the Lambda function.
+  - **Step 10, the search API.** Josh added `OPENROUTER_API_KEY` to `Search-app-env`, which is Green. But the environment still runs `search-app-v1.4-20240220`, an image from February 2024 that ignores the key, so live searches still embed through OpenAI until a new image is deployed.
+    - Docker isn't on Josh's Mac, so instead `requirements.txt` was installed into a fresh Python 3.13 environment. `app/` was then run on its own, as the image has it, with only the OpenRouter and Pinecone keys and the S3 settings.
+    - That found a startup crash in the code from October: the tracking file's `data/` folder doesn't exist in the image. Fixed, with a test.
+    - After the fix, the API loaded 1,111 articles from S3 and answered a search through OpenRouter.
+  - **Step 5 built**, test first: `stories.py`, the brief to Claude in `templates/stories_brief.txt`, three tables for stories, and `newsdesk stories`. The code (not Claude) keeps the top 5 economics stories plus every story matching a priority topic, drops news item ids that weren't sent, and fails without storing anything on a refusal or a cut-off reply. The Lambda package still builds (25 MB).
+  - **First dry run** on the deployed database: 47 news items gave 8 stories in 34 seconds. It used 6,228 input and 2,675 output tokens, about $0.09 at the estimated price. Afterwards the brief gained British date style ("17 December" rather than "December 17").
+
+  Next: Josh reads the stories on two more days of news (step 5's criterion is three). Open questions for Josh: whether opinion pieces (an FT column became story 8) should count as stories, and whether councils' powers over empty shops count as English devolution. Josh builds and deploys the search API image (step 10).

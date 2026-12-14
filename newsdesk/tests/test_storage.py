@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 import pytest
 
 from fakes import FakeS3
-from newsdesk.storage import DatabaseConflict, LocalArchive, S3Archive, s3_store
+from newsdesk.storage import DatabaseConflict, LocalArchive, S3Archive, deployed_copy, s3_store
 
 BUCKET = "newsdesk-test"
 NOW = datetime(2026, 11, 23, 16, 31, tzinfo=UTC)
@@ -69,3 +69,15 @@ def test_homepages_are_archived_gzipped_by_utc_time(tmp_path):
 def test_local_archive_uses_the_same_layout(tmp_path):
     key = LocalArchive(tmp_path).save_homepage("<html></html>", NOW)
     assert gzip.decompress((tmp_path / key).read_bytes()) == b"<html></html>"
+
+
+def test_a_copy_of_the_deployed_database_is_never_written_back(tmp_path):
+    # Dry runs read the deployed database; only the Lambda function writes it (ADR 0001).
+    s3 = FakeS3()
+    add_chart(s3, tmp_path / "lambda.db", 1)
+    before = dict(s3.objects)
+    with deployed_copy(s3, BUCKET, tmp_path / "copy.db") as store:
+        assert set(store.chart_published()) == {1}
+        store.add_chart(2, NOW)
+    assert s3.objects == before
+    assert charts_in_s3(s3, tmp_path) == {1}

@@ -10,7 +10,7 @@ from jinja2 import Environment, PackageLoader, select_autoescape
 
 from newsdesk.arrivals import NEW_ARTICLE_WINDOW
 from newsdesk.clock import UK, uk_date
-from newsdesk.news import NEWS_SOURCES
+from newsdesk.news import SOURCE_NAMES
 from newsdesk.status import History, Status, homepage_status
 from newsdesk.store import Store
 from newsdesk.workdays import is_working_day
@@ -27,7 +27,6 @@ SHADES = [
 GREY_CARD = ("#eeeef1", "#676a86")  # cards that aren't articles: background, text (ECO gray)
 FIXED_CARD_NAMES = {"data_hub": "Data Hub", "chart": "Homepage chart", "magazine": "Magazine", "promo": "Promo card"}
 TITLE_LENGTH = 70  # characters, for titles on the homepage map
-SOURCE_NAMES = {source.slug: source.name for source in NEWS_SOURCES}
 
 
 @dataclass(frozen=True)

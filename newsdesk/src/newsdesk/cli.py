@@ -2,18 +2,23 @@
 
 import argparse
 import logging
+import os
 import sys
+import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
 
+from newsdesk.clock import UK
 from newsdesk.collect import CollectResult, collect
 from newsdesk.digest import build_digest, is_digest_day, render_html, render_text
 from newsdesk.http import browser_session
-from newsdesk.storage import LocalArchive, local_store
+from newsdesk.stories import BEDROCK_REGION, StoriesFailed, StoriesRun, make_stories, render_stories
+from newsdesk.storage import LocalArchive, deployed_copy, local_store
 from newsdesk.workdays import current_bank_holidays
 
 # newsdesk/local/ (gitignored): the local database and raw archive.
 LOCAL_DIR = Path(__file__).resolve().parents[2] / "local"
+STACK = "newsdesk"  # the CloudFormation stack, in BEDROCK_REGION; its StateBucketName output names the bucket
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -35,7 +40,78 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help=f"write the email to {LOCAL_DIR}/digest-<date>.html (and .txt) instead of sending it",
     )
+    stories_parser = commands.add_parser(
+        "stories",
+        help=f"group the news into stories with Claude, and write them to {LOCAL_DIR}/stories-<date>-<time>.html",
+    )
+    database = stories_parser.add_mutually_exclusive_group(required=True)
+    database.add_argument("--local", action="store_true", help=f"use the database in {LOCAL_DIR}")
+    database.add_argument(
+        "--deployed",
+        action="store_true",
+        help="use a copy of the deployed database, downloaded from S3 and never written back",
+    )
+    stories_parser.add_argument(
+        "--since",
+        metavar="YYYY-MM-DDTHH:MM",
+        type=_uk_datetime,
+        help="send the news items first seen after this UK time (default: since the last digest, or the last 24 hours)",
+    )
     return parser
+
+
+def _uk_datetime(value: str) -> datetime:
+    moment = datetime.fromisoformat(value)
+    return moment if moment.tzinfo else moment.replace(tzinfo=UK)
+
+
+def claude_client():
+    """Claude on Bedrock in London, signed with your own AWS credentials."""
+    from anthropic import AnthropicBedrock
+
+    return AnthropicBedrock(aws_region=BEDROCK_REGION)
+
+
+def _deployed_bucket() -> str:
+    if bucket := os.environ.get("NEWSDESK_BUCKET"):
+        return bucket
+    import boto3
+
+    stack = boto3.client("cloudformation", region_name=BEDROCK_REGION).describe_stacks(StackName=STACK)["Stacks"][0]
+    return next(output["OutputValue"] for output in stack["Outputs"] if output["OutputKey"] == "StateBucketName")
+
+
+def _describe_stories(run: StoriesRun) -> str:
+    lines = [f"{story.rank}. {story.headline}" + (f" [{story.priority_topic}]" if story.priority_topic else "")
+             for story in run.stories] or ["No stories."]
+    lines.append(
+        f"\n{run.items_sent:,} news items sent; {run.input_tokens:,} input and {run.output_tokens:,} output tokens, "
+        f"about ${run.cost_usd:.2f}"
+    )
+    return "\n".join(lines)
+
+
+def _stories(args) -> int:
+    now = datetime.now(UTC)
+    with tempfile.TemporaryDirectory() as scratch:
+        if args.deployed:
+            import boto3
+
+            database = deployed_copy(boto3.client("s3", region_name=BEDROCK_REGION), _deployed_bucket(), Path(scratch) / "newsdesk.db")
+        else:
+            database = local_store(LOCAL_DIR / "newsdesk.db")
+        with database as store:
+            try:
+                run = make_stories(store, claude_client(), now, since=args.since)
+            except StoriesFailed as error:
+                print(f"No stories: {error}", file=sys.stderr)
+                return 1
+            page = render_stories(run, store)
+    LOCAL_DIR.mkdir(parents=True, exist_ok=True)
+    path = LOCAL_DIR / f"stories-{now.astimezone(UK):%Y-%m-%d-%H%M}.html"
+    path.write_text(page)
+    print(f"{_describe_stories(run)}\nWrote {path}")
+    return 0
 
 
 def _describe(result: CollectResult) -> str:
@@ -76,6 +152,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.command is None:
         parser.print_help()
         return 0
+    if args.command == "stories":
+        return _stories(args)
     if not args.local:
         # ADR 0001: only the Lambda function writes the database in S3.
         print("Only the deployed function writes to S3. Use --local to run locally.", file=sys.stderr)

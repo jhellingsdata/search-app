@@ -8,6 +8,7 @@ from pathlib import Path
 from newsdesk.arrivals import Arrival
 from newsdesk.homepage import Card, Snapshot
 from newsdesk.news import NewsItem, RecordedNewsItem
+from newsdesk.stories import StoriesRun, Story
 from newsdesk.wordpress import Article
 
 SCHEMA = """
@@ -96,6 +97,35 @@ CREATE TABLE IF NOT EXISTS news_feeds (
     source TEXT PRIMARY KEY,
     etag TEXT,
     last_modified TEXT
+);
+-- Each run of the stories step: the news items sent to Claude, and what it cost.
+CREATE TABLE IF NOT EXISTS story_runs (
+    id INTEGER PRIMARY KEY,
+    made_at TEXT NOT NULL,
+    since TEXT NOT NULL,  -- news items first seen after this were sent
+    items_sent INTEGER NOT NULL,
+    model TEXT NOT NULL,
+    input_tokens INTEGER NOT NULL,
+    output_tokens INTEGER NOT NULL,
+    cost_usd REAL NOT NULL  -- an estimate, from Bedrock's price per token
+);
+CREATE TABLE IF NOT EXISTS stories (
+    run_id INTEGER NOT NULL REFERENCES story_runs (id),
+    rank INTEGER NOT NULL,  -- 1 is the most important
+    headline TEXT NOT NULL,
+    summary TEXT NOT NULL,
+    economic_angle INTEGER NOT NULL,
+    priority_topic TEXT,
+    PRIMARY KEY (run_id, rank)
+);
+-- The news items each story draws on.
+CREATE TABLE IF NOT EXISTS story_news_items (
+    run_id INTEGER NOT NULL,
+    rank INTEGER NOT NULL,
+    position INTEGER NOT NULL,
+    link TEXT NOT NULL REFERENCES news_items (link),
+    PRIMARY KEY (run_id, rank, position),
+    FOREIGN KEY (run_id, rank) REFERENCES stories (run_id, rank)
 );
 """
 
@@ -325,3 +355,60 @@ class Store:
             "SELECT COUNT(DISTINCT source) FROM news_polls WHERE polled_at > ?", (moment.isoformat(),)
         ).fetchone()
         return new_items, sources
+
+    def news_items_by_link(self, links) -> dict[str, RecordedNewsItem]:
+        links = list(links)
+        if not links:
+            return {}
+        rows = self.db.execute(
+            "SELECT n.link, n.headline, n.standfirst, n.published, n.first_seen, GROUP_CONCAT(s.source, ' ')"
+            " FROM news_items n JOIN news_item_sources s ON s.link = n.link"
+            f" WHERE n.link IN ({','.join('?' * len(links))}) GROUP BY n.link",
+            links,
+        )
+        return {
+            link: RecordedNewsItem(link, headline, standfirst, _time(published), _time(first_seen), tuple(sorted(sources.split())))
+            for link, headline, standfirst, published, first_seen, sources in rows
+        }
+
+    # Stories
+
+    def record_stories(self, run: StoriesRun) -> int:
+        with self.db:
+            run_id = self.db.execute(
+                "INSERT INTO story_runs (made_at, since, items_sent, model, input_tokens, output_tokens, cost_usd)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (run.made_at.isoformat(), run.since.isoformat(), run.items_sent, run.model,
+                 run.input_tokens, run.output_tokens, run.cost_usd),
+            ).lastrowid
+            self.db.executemany(
+                "INSERT INTO stories (run_id, rank, headline, summary, economic_angle, priority_topic) VALUES (?, ?, ?, ?, ?, ?)",
+                [(run_id, s.rank, s.headline, s.summary, s.economic_angle, s.priority_topic) for s in run.stories],
+            )
+            self.db.executemany(
+                "INSERT INTO story_news_items (run_id, rank, position, link) VALUES (?, ?, ?, ?)",
+                [(run_id, s.rank, position, link) for s in run.stories for position, link in enumerate(s.links)],
+            )
+        return run_id
+
+    def latest_stories(self) -> StoriesRun | None:
+        row = self.db.execute(
+            "SELECT id, made_at, since, items_sent, model, input_tokens, output_tokens, cost_usd"
+            " FROM story_runs ORDER BY made_at DESC, id DESC LIMIT 1"
+        ).fetchone()
+        if row is None:
+            return None
+        run_id, made_at, since, items_sent, model, input_tokens, output_tokens, cost_usd = row
+        links: dict[int, list[str]] = {}
+        for rank, link in self.db.execute(
+            "SELECT rank, link FROM story_news_items WHERE run_id = ? ORDER BY rank, position", (run_id,)
+        ):
+            links.setdefault(rank, []).append(link)
+        stories = tuple(
+            Story(rank, headline, summary, tuple(links.get(rank, ())), bool(economic_angle), priority_topic)
+            for rank, headline, summary, economic_angle, priority_topic in self.db.execute(
+                "SELECT rank, headline, summary, economic_angle, priority_topic FROM stories WHERE run_id = ? ORDER BY rank",
+                (run_id,),
+            )
+        )
+        return StoriesRun(_time(made_at), _time(since), items_sent, stories, model, input_tokens, output_tokens, cost_usd)

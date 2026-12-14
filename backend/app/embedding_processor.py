@@ -90,6 +90,8 @@ class ArticleEmbeddingProcessor:
             return df
         else:
             df = pd.DataFrame(columns=['slug', 'date_embedded', 'embedding_model', 'num_tokens'])
+            # The search API's image has no data/ folder, and the API builds a processor at startup.
+            Path(self.tracking_file).parent.mkdir(parents=True, exist_ok=True)
             df.to_csv(self.tracking_file, index=False)
             logging.warning(f"ArticleEmbeddingProcessor: No existing article embeddings found. Created new tracking file {self.tracking_file}")
             return df

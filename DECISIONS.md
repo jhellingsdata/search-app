@@ -8,6 +8,11 @@ One line per decision, newest first. Hard-to-reverse decisions also get an ADR i
 - **Embeddings through OpenRouter:** everything that embeds text (the search API, the update pipeline and the Newsdesk) uses OpenRouter's `openai/text-embedding-3-small` when an OpenRouter key is set, and OpenAI directly otherwise. OpenRouter's credit is larger and topped up more readily. Its vectors matched OpenAI's exactly in a check on 14 Dec, so the Pinecone index stays valid.
 - **Claude in London:** the Newsdesk calls Claude Opus 5.5 on Bedrock's `bedrock-runtime` endpoint in eu-west-2, where it has run since September 2026. News text stays in the UK, and no cross-region inference profile is needed. This settles the round 3 question about the region.
 - **The Guardian dropped:** the Newsdesk doesn't poll the Guardian. Its feeds have refused the Newsdesk's requests (HTTP 403) since 14 Dec. Josh read the terms of its Open Platform API: a non-commercial, academic tool for limited internal use could fit them. But they require deleting content within 24 hours, which clashes with keeping news history, and the other sources already cover UK economics and politics. This changes the round 2 source list.
+- **Priority topics, five not three:** Josh added two to the round 1 list:
+  - debt and government bond markets
+  - official statistics and data quality: official data and its problems in general (the Labour Force Survey, delayed releases such as regional productivity), not only how prices are measured. Stories about how prices are measured stay with the prices topic.
+
+  The list lives in `newsdesk/src/newsdesk/priority_topics.yaml`.
 - **Status labels:** each light is named in words, and the colours stay. Homepage and chart staleness read *Fresh*, *Update due* or *Stale*; new articles read *On track*, *Low* or *None*. The subject line uses the same words, e.g. "homepage update due (1 day)".
 
 ## 2026-11-24: Newsdesk P1 digest review

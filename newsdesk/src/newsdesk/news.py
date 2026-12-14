@@ -44,6 +44,7 @@ NEWS_SOURCES = (
     NewsSource("economist-britain", "The Economist, Britain", "https://www.economist.com/britain/rss.xml"),
     NewsSource("boe-news", "Bank of England news", "https://www.bankofengland.co.uk/rss/news"),
 )
+SOURCE_NAMES = {source.slug: source.name for source in NEWS_SOURCES}
 
 
 @dataclass(frozen=True)

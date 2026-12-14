@@ -75,6 +75,18 @@ def s3_store(client, bucket: str, path: Path) -> Iterator[Store]:
 
 
 @contextmanager
+def deployed_copy(client, bucket: str, path: Path) -> Iterator[Store]:
+    """A Store on a copy of the deployed database, for dry runs. It's never written back: only the
+    Lambda function writes the database in S3 (ADR 0001)."""
+    S3Database(client, bucket, path).download()
+    store = Store(path)
+    try:
+        yield store
+    finally:
+        store.close()
+
+
+@contextmanager
 def local_store(path: Path) -> Iterator[Store]:
     path.parent.mkdir(parents=True, exist_ok=True)
     store = Store(path)

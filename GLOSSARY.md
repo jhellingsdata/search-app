@@ -91,6 +91,10 @@ _Avoid_: topic, theme, cluster
 A research area of the LSE Growth Lab. Stories that match one are always included in the digest and highlighted.
 _Avoid_: key topic, focus area
 
+**Economic angle**:
+What a story has when it bears on the economy: growth, jobs, prices, incomes, business, trade, the public finances or economic policy. Stories without one are left out of the digest unless they match a priority topic.
+_Avoid_: economic relevance, econ story
+
 ## Digest
 
 **Newsdesk**:

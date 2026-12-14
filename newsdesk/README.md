@@ -46,9 +46,12 @@ The tests use saved copies of real pages and API responses in `tests/fixtures/`,
 ```bash
 uv run newsdesk collect --local             # snapshot the live homepage into newsdesk/local/newsdesk.db
 uv run newsdesk digest --local --dry-run    # collect, then write newsdesk/local/digest-<date>.html and .txt
+uv run newsdesk stories --deployed          # group the news into stories with Claude: newsdesk/local/stories-<date>-<time>.html
 ```
 
-`newsdesk/local/` is gitignored and never touches S3. Without `--local` the commands refuse to run: only the deployed function writes to the database in S3.
+`newsdesk/local/` is gitignored and never touches S3. Without `--local`, `collect` and `digest` refuse to run: only the deployed function writes to the database in S3.
+
+`stories` reads either the local database (`--local`) or a copy of the deployed one (`--deployed`), which it downloads from S3 and never writes back. It sends the news items first seen since the last digest to Claude Opus 5.5 on Bedrock in London, signed with your own AWS credentials, so your IAM user needs the `newsdesk-bedrock` policy. Each run costs about $0.10. `--since 2026-12-14T07:30` sets a different start, in UK time.
 
 ## Deploy
 
@@ -111,6 +114,7 @@ Use `{"run": "digest"}` to send a digest straight away.
 | `status.py` | homepage, chart and lead-article staleness, and new articles in the last 7 days |
 | `store.py`, `storage.py` | the SQLite database, and its sync with S3; the raw page archive |
 | `collect.py` | one collect run |
+| `stories.py`, `priority_topics.yaml` | groups the news into stories with Claude, checking its reply against the news items sent and the priority topics |
 | `digest.py`, `templates/` | builds and renders the digest email |
 | `mail.py` | sends it with SES |
 | `handler.py` | the Lambda entry point |

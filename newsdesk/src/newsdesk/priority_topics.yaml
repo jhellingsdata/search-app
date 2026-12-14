@@ -4,7 +4,7 @@
 #
 # Each topic has a name, a one-line description, and example headlines of the kind it should
 # catch. The examples show Claude what counts; they aren't keywords to match word for word.
-# DRAFT, 14 Dec 2026: for Josh to review (docs/plans/newsdesk-p2.md, step 4).
+# Reviewed by Josh on 14 Dec 2026, who added the last two topics. Each story matches at most one.
 
 - name: Prices and price measurement
   description: >-
@@ -41,3 +41,30 @@
     - Senedd election puts the Welsh economy at the centre of the campaign
     - Barnett formula funding for the devolved governments under review
     - Investment zone in South Wales promises thousands of jobs
+
+- name: Debt and government bond markets
+  description: >-
+    Government borrowing and how it is financed: public debt and the fiscal rules, the cost of
+    debt interest, gilt yields and the gilt market, and the Bank of England's sales of the bonds it
+    holds. Includes big moves in other countries' government bond markets that affect the UK.
+  examples:
+    - Gilt yields climb to their highest level since 1998
+    - Government borrowing overshoots forecasts in November
+    - Debt interest costs set to top £100bn a year
+    - Bank of England slows the pace of its gilt sales
+    - Rising borrowing costs wipe out the chancellor's headroom against the fiscal rules
+    - Global bond sell-off spreads as investors worry about US debt
+
+- name: Official statistics and data quality
+  description: >-
+    How official statistics are collected, measured and published, and problems with them: the
+    quality of surveys such as the Labour Force Survey, delayed or cancelled releases, large
+    revisions, changes of method, and how the Office for National Statistics is run. Stories about
+    how prices in particular are measured belong to "Prices and price measurement".
+  examples:
+    - Falling response rates to the Labour Force Survey cast doubt on jobs figures
+    - ONS delays its regional productivity figures again
+    - Statistics regulator removes accredited status from key employment data
+    - GDP figures revised after errors found in ONS trade data
+    - Overhaul of the Labour Force Survey pushed back another year
+    - Review calls for sweeping changes to how the ONS is run

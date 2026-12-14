@@ -40,3 +40,14 @@ def test_openai_is_used_without_an_openrouter_key(make):
 def test_no_key_at_all_fails_early(make):
     with pytest.raises(RuntimeError, match="OPENROUTER_API_KEY or OPENAI_API_KEY"):
         make()
+
+
+def test_starts_where_the_tracking_files_folder_is_missing(tmp_path, monkeypatch):
+    # The search API's image has no data/ folder (the Dockerfile copies only app/), and the
+    # API builds a processor at startup, so a missing folder must not stop it starting.
+    monkeypatch.setenv("OPENROUTER_API_KEY", "or-test")
+    empty_env = tmp_path / "empty.env"
+    empty_env.write_text("")
+    tracking = tmp_path / "data" / "embedded_articles.csv"
+    ArticleEmbeddingProcessor(env_path=empty_env, tracking_file=str(tracking))
+    assert tracking.exists()
