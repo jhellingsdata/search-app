@@ -32,8 +32,8 @@ class NewsSource:
     feed: str
 
 
-# The Guardian's Economics and Politics feeds are left out: since 14 Dec they refuse the
-# Newsdesk's requests (HTTP 403). See docs/plans/newsdesk-p2.md.
+# The Guardian is dropped: its feeds have refused the Newsdesk's requests (HTTP 403) since 14 Dec,
+# and its API's terms require deleting content within 24 hours. See NEWS_SOURCES.md.
 NEWS_SOURCES = (
     NewsSource("bbc-business", "BBC Business", "https://feeds.bbci.co.uk/news/business/rss.xml"),
     NewsSource("bbc-economy", "BBC Economy", "https://feeds.bbci.co.uk/news/business/economy/rss.xml"),

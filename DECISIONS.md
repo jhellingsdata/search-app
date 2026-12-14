@@ -7,6 +7,7 @@ One line per decision, newest first. Hard-to-reverse decisions also get an ADR i
 - **Digest recipients:** from P1, the digest goes to Josh and one other address (in SSM, like every address), not to Josh alone. The full team rollout stays in P4.
 - **Embeddings through OpenRouter:** everything that embeds text (the search API, the update pipeline and the Newsdesk) uses OpenRouter's `openai/text-embedding-3-small` when an OpenRouter key is set, and OpenAI directly otherwise. OpenRouter's credit is larger and topped up more readily. Its vectors matched OpenAI's exactly in a check on 14 Dec, so the Pinecone index stays valid.
 - **Claude in London:** the Newsdesk calls Claude Opus 5.5 on Bedrock's `bedrock-runtime` endpoint in eu-west-2, where it has run since September 2026. News text stays in the UK, and no cross-region inference profile is needed. This settles the round 3 question about the region.
+- **The Guardian dropped:** the Newsdesk doesn't poll the Guardian. Its feeds have refused the Newsdesk's requests (HTTP 403) since 14 Dec. Josh read the terms of its Open Platform API: a non-commercial, academic tool for limited internal use could fit them. But they require deleting content within 24 hours, which clashes with keeping news history, and the other sources already cover UK economics and politics. This changes the round 2 source list.
 - **Status labels:** each light is named in words, and the colours stay. Homepage and chart staleness read *Fresh*, *Update due* or *Stale*; new articles read *On track*, *Low* or *None*. The subject line uses the same words, e.g. "homepage update due (1 day)".
 
 ## 2026-11-24: Newsdesk P1 digest review
@@ -93,7 +94,7 @@ One line per decision, newest first. Hard-to-reverse decisions also get an ADR i
   - never recommend an article that is on the homepage now, that arrived on the homepage in the last 30 days, or that is in the "News" category (ECO's own announcements)
   - an article recommended in the previous 5 working days may be recommended again only if it is still highly relevant and hasn't arrived on the homepage since; it is then marked as a repeat
 - **News sources:**
-  - *Final list:* BBC (business, economy, politics); FT (UK economy, UK politics, global economy); Guardian (economics, politics); The Economist (Britain); Bank of England news.
+  - *Final list:* BBC (business, economy, politics); FT (UK economy, UK politics, global economy); Guardian (economics, politics; dropped on 14 Dec 2026); The Economist (Britain); Bank of England news.
   - *Ruled out:*
     - The Times: no public feed, and paywalled.
     - Telegraph business: checked on 23 Nov, it runs about one story a day with front-page-style framing.

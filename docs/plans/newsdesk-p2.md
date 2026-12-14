@@ -1,6 +1,6 @@
 # Newsdesk P2: news and re-post ideas
 
-**Status:** in progress. Steps 2–3 are done and deployed (8 feeds; the Guardian is pending). Step 4 is drafted. The backend part of step 10 is done. Waiting on Josh: step 1 (the Bedrock policy and the two keys), the Guardian decision, and the review of the priority topics.
+**Status:** in progress. Steps 1–3 are done, and the feed polling (8 feeds) is deployed. Step 4 is drafted. The backend part of step 10 is done. Waiting on Josh: the review of the priority topics.
 **Decisions:** `DECISIONS.md`, especially round 2 (23 Nov 2026) and 14 Dec 2026
 **Builds on:** [newsdesk-p1.md](newsdesk-p1.md). **Later phases:** [newsdesk-roadmap.md](newsdesk-roadmap.md)
 
@@ -20,7 +20,7 @@ The digest gains re-post ideas, Growth Lab priorities and a summary of the econo
 
 Each step ends on its completion criterion. Steps 2–9 run in order. Steps 10 and 11 don't depend on them, so another agent can take them in a separate worktree.
 
-- [ ] **1. [Josh] Do the setup.**
+- [x] **1. [Josh] Do the setup.** Done 14 Dec.
   1. Attach the Bedrock policy: `aws iam put-user-policy --user-name <your IAM user> --policy-name newsdesk-bedrock --policy-document file://newsdesk/local/newsdesk-bedrock-policy.json`. It lets your user call Claude Opus 5.5 in London, check model access, and enable the model on its first call.
   2. If the account has never used an Anthropic model on Bedrock, submit the one-time use-case form: Bedrock console, eu-west-2, Model catalog, Claude Opus 5.5.
   3. Add the two keys the Newsdesk needs to SSM, as `SecureString` parameters in eu-west-2. Claude needs no key, because the function's own AWS permissions cover Bedrock.
@@ -30,9 +30,9 @@ Each step ends on its completion criterion. Steps 2–9 run in order. Steps 10 a
      An OpenAI fallback key (`/newsdesk/openai-api-key`) is optional. Leave it out unless OpenRouter lets us down.
   4. An agent then sends one short request to Claude through Bedrock and checks the reply.
 
-  *Done when* that request returns and the three parameters exist.
+  *Done when* that request returns and the two parameters exist.
 
-- [x] **2. Poll the news feeds.** Done 14 Dec for 8 of the 10 feeds; the Guardian's two refuse requests (see *Reference*).
+- [x] **2. Poll the news feeds.** Done 14 Dec for 8 feeds. The Guardian's two were dropped (`DECISIONS.md`, 14 Dec).
   - List the feeds in code, each with its news source's name, and document them in `newsdesk/NEWS_SOURCES.md`.
   - On every collect run, fetch each feed with browser-like headers, sending `If-None-Match` or `If-Modified-Since` where the feed supports them.
   - Store each news item: news source, link, headline, standfirst, publish time and when it was first seen. Store nothing else from the article.
@@ -142,7 +142,7 @@ Each step ends on its completion criterion. Steps 2–9 run in order. Steps 10 a
 - Since September 2026 Claude Opus 5.5 runs in London (eu-west-2) on the `bedrock-runtime` endpoint, under the model ID `anthropic.claude-opus-5-5`. Calling it there keeps the news text in the UK, and needs no cross-region inference profile.
 - The `bedrock-mantle` endpoint serves Opus 5.5 only in us-east-1 and ap-southeast-4, so the Newsdesk doesn't use it.
 - An account's first call to an Anthropic model needs the one-time use-case form, plus `aws-marketplace:Subscribe` for whoever makes that first call. Later callers, including the Lambda function, need only `bedrock:InvokeModel`.
-- On 14 Dec Josh's IAM user had no Bedrock permissions. The policy in step 1 adds them.
+- Josh's IAM user got its Bedrock permissions on 14 Dec, from the policy in step 1. The account's use-case form was already submitted, and the first call worked. The Lambda function's role still needs `bedrock:InvokeModel`, which step 5 adds to `template.yaml`.
 
 ### Embeddings
 
@@ -151,10 +151,6 @@ Each step ends on its completion criterion. Steps 2–9 run in order. Steps 10 a
 - Pinecone's `eco-articles` index (1,536 dimensions) holds this metadata for each article: `title`, `url`, `date`, `main_category`, `secondary_categories`, `charts` and `teaser`.
 
 ### Open questions, to settle at their step
-
-- **The Guardian.** Both feeds worked on 23 Nov. On 14 Dec they returned HTTP 403 to the Newsdesk's browser-like requests. Getting past a refusal by trying other request headers would go against the site's wishes, so the options are:
-  - the Guardian's Open Platform API, which gives a free developer key for non-commercial use and returns each item's headline and standfirst (`trailText`)
-  - dropping the Guardian
 
 - The recency boost's formula (step 6).
 - Whether Pinecone's plan offers read-only keys (step 1).
@@ -185,3 +181,10 @@ Each step ends on its completion criterion. Steps 2–9 run in order. Steps 10 a
   - The empty news source alarm was tripped once with a test datapoint at 13:27 UTC, and it emailed. It should clear at the 14:00 collect.
 
   Next: step 5 (stories), once step 1 is done and Josh has reviewed the priority topics.
+- 2026-12-14 (evening): **step 1 done.**
+  - Josh attached the `newsdesk-bedrock` policy and put `/newsdesk/openrouter-api-key` and `/newsdesk/pinecone-api-key` in SSM. Checked without reading the values out: both are `SecureString` parameters of the expected shape.
+  - A one-line request to Claude Opus 5.5 through `bedrock-runtime` in eu-west-2 replied "ready".
+
+  - **The Guardian dropped.** Josh first chose its Open Platform API, but its terms require deleting content within 24 hours. After reading them, Josh dropped the Guardian instead (`DECISIONS.md`).
+
+  Next: step 5, once Josh has reviewed the priority topics. Separately, the search API still needs `OPENROUTER_API_KEY` (step 10).

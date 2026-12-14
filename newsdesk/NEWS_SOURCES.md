@@ -24,7 +24,7 @@ The list the code polls is `NEWS_SOURCES` in [`src/newsdesk/news.py`](src/newsde
 - **Test offline.** Use the fixtures in `tests/fixtures/feed_*.xml`. Every `collect --local` hits every feed once, so run it sparingly.
 - **If a source refuses** with 403 or 429, or starts sending something other than its feed:
   - Leave it failing and tell Josh. Don't try other headers, user agents or IP addresses to get round the refusal: a refusal is the publisher's decision.
-  - Look for an official route instead, such as a publisher API (the Guardian's Open Platform, for example) or a different feed the publisher offers.
+  - Look for an official route instead, such as a publisher API or a different feed the publisher offers. Check that its terms allow what the Newsdesk does with news items: keeping them, and passing them to Claude. The Guardian's API terms, for example, require deleting content within 24 hours.
   - Asking the publisher, or dropping the source, are also options.
   - The Growth Lab's proxies are for Josh to decide on, case by case (`DECISIONS.md`, round 3).
 
@@ -95,7 +95,7 @@ Checked on 14 Dec 2026. The item counts and sizes are from that day's fetch.
 
 | Source | Why |
 |---|---|
-| Guardian Economics (`https://www.theguardian.com/business/economics/rss`) and Guardian Politics (`https://www.theguardian.com/politics/rss`) | They worked on 23 Nov. Since 14 Dec they answer the Newsdesk's requests with HTTP 403, though `robots.txt` doesn't restrict them. Josh is to choose between the Guardian's Open Platform API (a free developer key for non-commercial use, returning headlines and standfirsts) and dropping them. See `docs/plans/newsdesk-p2.md`. |
+| Guardian Economics (`https://www.theguardian.com/business/economics/rss`) and Guardian Politics (`https://www.theguardian.com/politics/rss`) | They worked on 23 Nov. Since 14 Dec they answer the Newsdesk's requests with HTTP 403, though `robots.txt` doesn't restrict them. Dropped on 14 Dec rather than read through the Guardian's Open Platform API: its terms require deleting content within 24 hours, and the other sources cover the same ground (`DECISIONS.md`). |
 | The Times | No public feed, and paywalled. |
 | Telegraph business | About one story a day, framed like the front page (checked 23 Nov). |
 | Bloomberg | Mostly global markets. |
