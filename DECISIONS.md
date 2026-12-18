@@ -2,6 +2,54 @@
 
 One line per decision, newest first. Hard-to-reverse decisions also get an ADR in [`docs/adr/`](docs/adr/), linked from their line. Domain terms are defined in [`GLOSSARY.md`](GLOSSARY.md).
 
+## 2026-12-18: The In brief list
+
+- **In brief in three groups:** Priority topics first, then Economics news, then New data, which gives the day's headline figures. The stories in detail follow the same groups, and the numbers run in that order rather than Claude's. This keeps the separate news sections of round 4's digest layout.
+  - *Why:* some economics stories have no clear link to the Growth Lab's research, so the stories matching a priority topic are called out on their own.
+  - *The cost:* a big economics story can sit below a minor priority one. On 18 Dec, the day's biggest economics stories came 4th and 5th, after three priority stories.
+  - *Options compared* on the 16 Dec stories. The page is kept locally, as it holds digest contents: `newsdesk/local/stories-2026-12-16-1303-brief-options.html`.
+    1. one list in Claude's order, with tags: the layout before
+    2. split into the two groups
+    3. one list, plus the headline figures. This kept Claude's order, but it would have merged round 4's two news sections.
+    4. split, plus the headline figures: chosen
+
+    Each option's whole page sits beside it, linked from it.
+- **"Priority topics", not "Growth Lab priorities":** the digest section and the In brief group are called *Priority topics*. It's shorter, and the digest is shared with ECO. This renames section 4 of round 4's digest layout.
+- **Interest rates join the debt topic:** the priority topic is now *Debt, interest rates and government bond markets*, tagged *Debt and rates*. It covers the Bank of England's Bank Rate decisions, its Monetary Policy Committee's votes and speeches, and what markets expect rates to do next.
+  - *Why:* Josh asked for Bank Rate decisions as a priority topic. On 18 Dec the Bank's decision came 5th, after three priority stories.
+  - *One topic, not two:* a Bank Rate decision and the gilt yields it moves are one subject, and each story matches only one topic.
+  - *Prices example reworded:* its example about the Bank of England now leaves the Bank out, so rate decisions go to the debt and rates topic.
+  - *Other central banks stay out:* their decisions, such as the ECB's rise on 17 Dec, stay in the economics news unless Josh says otherwise.
+- **News before re-post ideas:** the digest carries the news before the re-post ideas are built. That means the news in brief, the priority topics, the economics news and the data releases. Colleagues can trial the news summaries and give feedback first. P2's steps 8 and 9 now come before steps 6 and 7, and the re-post ideas follow in step 13.
+- **Where the news sits:** after the homepage map, the digest gives the news in brief, then Priority topics, Economics news and Data releases, then New on ECO.
+- **Contents at the top:** the digest is long now, so it opens with its sections listed, each with how many stories, data releases or articles it holds, e.g. "Priority topics (4)". Each name links to its section, in the mail apps that support such links.
+- **Space between sections:** more space above each section and between story cards. Space and a hairline separate the digest's three parts: the homepage, the news, and New on ECO.
+- **News items in the email:** each story lists its 5 newest news items, then says how many more there are; the stories page lists them all. On 18 Dec one story drew on 21.
+- **If the news fails, the digest still goes out:** it says the news couldn't be summarised, and the function's logs have the error.
+- **Headline figures:** each headline release's line of figures goes under New data, named by a short tag such as *Consumer prices* or *Retail sales*, and links to its bulletin. The tags sit with the list of headline releases, as priority topics have theirs. A headline release without figures is left out of New data, but still appears in the Data section.
+
+## 2026-12-16: ONS data releases, and the stories layout
+
+- **Stories layout:** more space between stories, and between each summary and its news items. News items are set in italic, so they stand apart from the summary. Each story's tags sit in the top right corner of its card.
+- **In brief layout:** each story's tags sit in a column of their own, before its gist, with a rule between stories. Josh chose this of four layouts tried. The list is a table, so the digest email can reuse it.
+- **Data releases in the digest:** the digest gains a Data section in place of key dates, after the economics news. It comes in two parts:
+  - *Out since the last digest:* every headline release, plus any notable releases. P2 builds this part.
+  - *Due in the next 7 days:* P3's key dates, picked by the same rules. P3 follows P2 and starts with this part.
+- **Headline releases:** the round 2 list, which the digest always covers:
+  - consumer and producer price inflation
+  - monthly GDP, and both quarterly GDP releases (the first estimate and the quarterly national accounts)
+  - the labour market
+  - the public sector finances
+  - retail sales
+- **Notable releases:** Claude picks up to 3 other data releases per digest, and may pick none. It looks for:
+  - regional or local data, such as life expectancy for local areas (10 Dec 2026)
+  - new or long-awaited datasets, such as the first Linked Employer-Employee Data release (23 Nov 2026)
+  - releases bearing on a priority topic
+
+  The ONS publishes several releases most working days, so the cap keeps the section short.
+- **Links go to the bulletin:** each data release links to its bulletin, not its release calendar page. The labour market release has four bulletins; the digest links "Labour market overview, UK".
+- **Stories cite data releases:** the data releases go to Claude with the news items. A story drawing on a release lists its bulletin first among its sources, and uses the release's main points for its figures.
+
 ## 2026-12-14: Newsdesk P1 deploy
 
 - **Digest recipients:** from P1, the digest goes to Josh and one other address (in SSM, like every address), not to Josh alone. The full team rollout stays in P4.

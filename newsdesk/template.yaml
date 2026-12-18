@@ -9,7 +9,7 @@ Metadata:
   AWSToolsMetrics:
     AWSAgentToolkit: aws-cloudformation@3
   com.aws.cloudformation.Context:
-    arch: "Scheduler (collect 2-hourly, digest weekdays 07:30 UK) -> 1 Lambda -> SQLite db + raw pages in S3; SES sends digest; CW alarms -> SNS email"
+    arch: "Scheduler (collect 2-hourly, digest weekdays 07:30 UK) -> 1 Lambda -> SQLite db + raw pages in S3; digest run asks Claude (Bedrock, eu-west-2) for the news stories; SES sends digest; CW alarms -> SNS email"
     must:
       - "single writer: fn ReservedConcurrentExecutions=1 & no other writer of the S3 db (ADR 0001)"
       - "no email addresses in this file or samconfig.toml: SSM params under /newsdesk/ only (public repo)"
@@ -97,7 +97,7 @@ Resources:
     Type: AWS::Serverless::Function
     Metadata:
       com.aws.cloudformation.Context:
-        why: "one fn, two runs ({run: collect|digest}); code built by package.sh (uv, aarch64 wheels, no Docker); EMF log lines feed the custom metrics; 1 async retry within 15 min so a retried digest still lands near 07:30"
+        why: "one fn, two runs ({run: collect|digest}); code built by package.sh (uv, aarch64 wheels, no Docker); EMF log lines feed the custom metrics; 1 async retry within 15 min so a retried digest still lands near 07:30; 600s timeout: a digest run asks Claude for the stories (about 90s; at most 2 tries of 240s each, see CLAUDE_TIMEOUT)"
         must:
           - "ReservedConcurrentExecutions=1: the S3 db has one writer (conditional writes fail loudly otherwise)"
           - "s3:ListBucket needed: without it a missing db reads as AccessDenied, not NoSuchKey"
@@ -108,7 +108,7 @@ Resources:
       Architectures:
         - arm64
       MemorySize: 512
-      Timeout: 120
+      Timeout: 600
       ReservedConcurrentExecutions: 1
       LoggingConfig:
         LogGroup: !Ref FunctionLogGroup
@@ -139,6 +139,13 @@ Resources:
               Action: ses:SendEmail
               # identity/*: in the SES sandbox, sending also checks the verified recipient identities.
               Resource: !Sub "arn:${AWS::Partition}:ses:${AWS::Region}:${AWS::AccountId}:identity/*"
+            - Sid: AskClaudeInLondon
+              Effect: Allow
+              Action:
+                - bedrock:InvokeModel
+                - bedrock:InvokeModelWithResponseStream
+              # eu-west-2, not the stack's region: the code always calls Claude in London (DECISIONS.md, 14 Dec 2026).
+              Resource: !Sub "arn:${AWS::Partition}:bedrock:eu-west-2::foundation-model/anthropic.claude-opus-5-5*"
             - Sid: ReadAddresses
               Effect: Allow
               Action: ssm:GetParameter

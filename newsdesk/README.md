@@ -1,6 +1,6 @@
 # Newsdesk
 
-The Newsdesk watches the Economics Observatory homepage and emails a daily digest about it. Every 2 hours it takes a snapshot of the homepage's 16 cards and records which ECO articles have arrived. At 07:30 on weekdays it sends a digest: three status lights for how fresh the homepage is, a map of the cards, and the ECO articles published in the last 7 days. This is phase 1; phase 2 adds the economics news and re-post ideas.
+The Newsdesk watches the Economics Observatory homepage and emails a daily digest about it. Every 2 hours it takes a snapshot of the homepage's 16 cards and records which ECO articles have arrived. At 07:30 on weekdays it sends a digest: three status lights for how fresh the homepage is, a map of the cards, the news and ONS data releases since the last digest, and the ECO articles published in the last 7 days. Re-post ideas come later in phase 2.
 
 Read [`GLOSSARY.md`](../GLOSSARY.md) for the terms used here, [`DECISIONS.md`](../DECISIONS.md) for what's been decided, and [`docs/plans/newsdesk-p1.md`](../docs/plans/newsdesk-p1.md) for progress.
 
@@ -11,11 +11,13 @@ One AWS Lambda function in eu-west-2 runs on two schedules, in UK time:
 | Run | When | What it does |
 |---|---|---|
 | collect | every 2 hours, 06:00–22:00 | snapshots the homepage, looks the articles up in WordPress, records arrivals, and polls the news sources |
-| digest | 07:30 on weekdays, except bank holidays | runs a collect, then emails the digest |
+| digest | 07:30 on weekdays, except bank holidays | runs a collect, groups the news since the last digest into stories with Claude, then emails the digest |
 
 All state is in one SQLite file, `newsdesk.db`, in a private S3 bucket. Each run downloads it, updates it and writes it back only if nobody else changed it in the meantime, so the function never runs twice at once ([ADR 0001](../docs/adr/0001-newsdesk-serverless-on-aws-with-sqlite-in-s3.md)). Every fetched homepage is kept, gzipped, under `raw/homepage/YYYY/MM/DD/HHMM.html.gz`, so history can be re-read if the parser improves.
 
 The news sources are listed in `src/newsdesk/news.py`, and [`NEWS_SOURCES.md`](NEWS_SOURCES.md) explains how each one is fetched, its quirks, and how to avoid being blocked. Each collect fetches their RSS feeds (different sites in parallel, the same site a second apart), and keeps the headline, standfirst, link and publish time of each news item from the last 7 days, nothing more. A link carried by two news sources counts as one news item. A source that fails is recorded and skipped, so it never fails the run. Every fetched feed is archived under `raw/feeds/<source>/YYYY/MM/DD/HHMM.xml.gz`.
+
+The ONS data releases come from its release calendar API, which needs no key: only the releases published since the last digest, leaving out time series releases and cancelled ones. Each release links to its bulletin, which its release page names. For a headline release, listed in `src/newsdesk/headline_releases.yaml`, the Newsdesk also reads the main points of each of its bulletins, since bulletins have no API. That's how the stories and the Data section get the official figures. Requests to `www.ons.gov.uk` go a second apart. A request that fails is logged and skipped: the release then links to its calendar page.
 
 Four alarms email whoever is subscribed to the alerts topic:
 
@@ -27,6 +29,8 @@ Four alarms email whoever is subscribed to the alerts topic:
 | Empty news source | a news source has given nothing for 24 hours: every poll failed or found no recent items | the digest's health line names it; the `news_polls` table has each poll's outcome |
 
 A flagged snapshot is saved, but arrivals are only worked out between unflagged ones.
+
+The digest's news comes from Claude Opus 5.5 on Bedrock in London, called with the function's own role, so there's no key to keep. A digest run sends it the news items first seen since the last digest and the ONS data releases published since then, and it groups them into stories. That takes a minute or two and costs about $0.18, or about $4 a month. If it fails, the digest still goes out, saying the news couldn't be summarised, and the function's logs have the error. Each digest run logs its news: the number of stories and news items, the tokens and the cost.
 
 ## Set up and test
 
@@ -45,13 +49,15 @@ The tests use saved copies of real pages and API responses in `tests/fixtures/`,
 
 ```bash
 uv run newsdesk collect --local             # snapshot the live homepage into newsdesk/local/newsdesk.db
-uv run newsdesk digest --local --dry-run    # collect, then write newsdesk/local/digest-<date>.html and .txt
+uv run newsdesk digest --deployed --dry-run # the digest from a copy of the deployed database: newsdesk/local/digest-<date>.html and .txt
 uv run newsdesk stories --deployed          # group the news into stories with Claude: newsdesk/local/stories-<date>-<time>.html
 ```
 
-`newsdesk/local/` is gitignored and never touches S3. Without `--local`, `collect` and `digest` refuse to run: only the deployed function writes to the database in S3.
+`newsdesk/local/` is gitignored and never touches S3. Only the deployed function writes to the database in S3 and sends the digest, so `collect` needs `--local` and `digest` needs `--dry-run`. `digest --local --dry-run` runs a collect on the local database first.
 
-`stories` reads either the local database (`--local`) or a copy of the deployed one (`--deployed`), which it downloads from S3 and never writes back. It sends the news items first seen since the last digest to Claude Opus 5.5 on Bedrock in London, signed with your own AWS credentials, so your IAM user needs the `newsdesk-bedrock` policy. Each run costs about $0.10. `--since 2026-12-14T07:30` sets a different start, in UK time.
+`digest` and `stories` read either the local database (`--local`) or a copy of the deployed one (`--deployed`), which they download from S3 and never write back. Both send the news items first seen since the last digest, and the ONS data releases published since then, to Claude Opus 5.5 on Bedrock in London. `stories` writes a page for reviewing the stories, listing every news item behind each. Requests are signed with your own AWS credentials, so your IAM user needs the `newsdesk-bedrock` policy. Each run costs about $0.18 and takes a minute or two.
+
+For either, `--since 2026-12-14T07:30` sets a different start, in UK time. Use it for a run after 07:30 on a weekday: by then the last digest is that morning's, so the default covers only a few hours of news. To see what the morning's digest would have carried, give the previous digest's time.
 
 ## Deploy
 
@@ -114,8 +120,9 @@ Use `{"run": "digest"}` to send a digest straight away.
 | `status.py` | homepage, chart and lead-article staleness, and new articles in the last 7 days |
 | `store.py`, `storage.py` | the SQLite database, and its sync with S3; the raw page archive |
 | `collect.py` | one collect run |
-| `stories.py`, `priority_topics.yaml` | groups the news into stories with Claude, checking its reply against the news items sent and the priority topics |
+| `ons.py`, `headline_releases.yaml` | the ONS data releases since the last digest: which are headline releases (each with a short tag), the bulletin each links to, and their main points |
+| `stories.py`, `priority_topics.yaml` | groups the news into stories with Claude, and picks the notable data releases, checking its reply against what was sent and the priority topics |
 | `digest.py`, `templates/` | builds and renders the digest email |
 | `mail.py` | sends it with SES |
-| `handler.py` | the Lambda entry point |
+| `handler.py` | the Lambda entry point: a collect, or a digest run with its news |
 | `cli.py` | the `newsdesk` command for local runs |

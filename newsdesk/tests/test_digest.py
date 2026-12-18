@@ -1,14 +1,18 @@
 import json
+from html import unescape
 from datetime import UTC, datetime, timedelta
 
 import pytest
 
 from conftest import FIXTURES
+from fakes import FakeClaude, replying, story
 from newsdesk.arrivals import detect_arrivals
 from newsdesk.digest import build_digest, is_digest_day, render_html, render_text, shorten
 from newsdesk.homepage import parse_homepage
 from newsdesk.news import NewsItem
+from newsdesk.ons import DataRelease
 from newsdesk.store import Store
+from newsdesk.stories import StoriesFailed, make_stories
 from newsdesk.workdays import parse_bank_holidays
 from newsdesk.wordpress import Article, by_url, parse_posts
 
@@ -41,8 +45,33 @@ def store(homepage_html):
     return store
 
 
-def digest(store):
-    return build_digest(store, WEDNESDAY_DIGEST, BANK_HOLIDAYS)
+def digest(store, stories=None):
+    return build_digest(store, WEDNESDAY_DIGEST, BANK_HOLIDAYS, stories)
+
+
+# The news: two news items and a data release since Tuesday's digest
+
+BORROWING = NewsItem("https://news.example/borrowing", "UK borrowing higher than expected", "Borrowing was £17bn.",
+                     datetime(2026, 11, 24, 11, 50, tzinfo=UTC))
+TAKEOVER = NewsItem("https://news.example/takeover", "Football club takeover approved", "A new owner.",
+                    datetime(2026, 11, 24, 13, 30, tzinfo=UTC))
+FINANCES = DataRelease(
+    "/releases/publicsectorfinancesukoctober2026", "Public sector finances, UK: October 2026",
+    "How much the public sector borrowed and owes.", datetime(2026, 11, 24, 7, 0, tzinfo=UTC), "Public sector finances, UK",
+    "https://www.ons.gov.uk/economy/governmentpublicsectorandtaxes/publicsectorfinance/bulletins/publicsectorfinances/october2026",
+    ("Public sector net borrowing was £17.4 billion in October 2026.",))
+
+
+def news(store, claude=None):
+    """The stories a digest run makes: one matching a priority topic, citing the data release, and one not."""
+    store.record_news_poll("bbc-business", datetime(2026, 11, 24, 14, 0, tzinfo=UTC), "ok", [BORROWING, TAKEOVER])
+    claude = claude or FakeClaude(replying(
+        story("Borrowing overshoots", BORROWING.headline, topic="Debt, interest rates and government bond markets",
+              gist="Borrowing overshoots forecasts", releases=(FINANCES.title,)),
+        story("Takeover approved", TAKEOVER.headline, gist="Club takeover approved"),
+        figures={FINANCES.title: "Borrowing £17.4bn in October"},
+    ))
+    return make_stories(store, claude, WEDNESDAY_DIGEST, releases=lambda since, now: (FINANCES,))
 
 
 def test_the_subject_gives_the_days_status(store):
@@ -135,3 +164,106 @@ def test_the_health_line_names_an_empty_news_source(store):
     health = digest(store).health
     assert "2 news sources polled in the last 24 hours, giving 1 new news item." in health
     assert "Nothing from Bank of England news for 24 hours." in health
+
+
+def test_the_news_follows_the_homepage_map_in_the_agreed_order(store):
+    run = news(store)
+    html, text = render_html(digest(store, run)), render_text(digest(store, run))
+    headings = ["Status", "Homepage map", "News in brief", "Priority topics", "Economics news", "Data releases", "New on ECO"]
+    places = [html.index(f">{heading}</div>") for heading in headings] + [html.index("Health:")]
+    assert places == sorted(places)
+    places = [text.index(f"\n{heading.upper()}\n") for heading in headings] + [text.index("Health:")]
+    assert places == sorted(places)
+
+
+def test_without_a_stories_run_the_digest_has_no_news(store):
+    html = render_html(digest(store))
+    assert "News in brief" not in html and "Priority topics" not in html
+
+
+def test_the_news_in_brief_groups_the_stories_and_ends_with_the_headline_figures(store):
+    run = news(store)
+    text = render_text(digest(store, run))
+    brief = text.split("NEWS IN BRIEF")[1].split("PRIORITY TOPICS")[0]
+    assert [line for line in brief.splitlines() if line] == [
+        "Priority topics", "1. [Debt and rates] Borrowing overshoots forecasts",
+        "Economics news", "2. Club takeover approved",
+        "New data", "[Public finances] Borrowing £17.4bn in October",
+    ]
+    html = render_html(digest(store, run))
+    assert f'<a href="{FINANCES.link}" style="color:#122b39;">Borrowing £17.4bn in October</a>' in html
+
+
+def test_each_story_gives_its_summary_then_its_bulletins_and_news_items(store):
+    run = news(store)
+    text = render_text(digest(store, run))
+    section = text.split("\nPRIORITY TOPICS\n")[1].split("\nECONOMICS NEWS\n")[0]
+    assert "1. Borrowing overshoots [Debt and rates]\nWhat happened, and why it matters." in section
+    bulletin = f"ONS, 24 Nov: {FINANCES.title}\n    {FINANCES.link}"
+    item = f"BBC, 24 Nov: {BORROWING.headline}\n    {BORROWING.link}"
+    assert bulletin in section and item in section and section.index(bulletin) < section.index(item)
+    html = render_html(digest(store, run))
+    assert f'BBC, 24 Nov: <a href="{BORROWING.link}"' in html
+    assert ">Debt and rates</span>" in html
+
+
+def test_the_data_releases_give_each_release_with_its_time_and_line(store):
+    text = render_text(digest(store, news(store)))
+    data = text.split("\nDATA RELEASES\n")[1].split("\nNEW ON ECO\n")[0]
+    assert f"{FINANCES.title}, Tue 24 Nov 07:00\nBorrowing £17.4bn in October\n  {FINANCES.link}" in data
+
+
+def test_when_the_news_fails_the_digest_still_goes_out_and_says_so(store):
+    failed = digest(store, StoriesFailed("Claude's reply was cut off"))
+    for version in (render_html(failed), render_text(failed)):
+        assert "The news couldn't be summarised today" in version
+        assert "Priority topics" not in version and "PRIORITY TOPICS" not in version
+        assert "Homepage map" in version or "HOMEPAGE MAP" in version
+
+
+def test_a_day_without_news_says_so(store):
+    quiet = make_stories(store, FakeClaude(), WEDNESDAY_DIGEST, releases=lambda since, now: ())
+    text = render_text(digest(store, quiet))
+    assert "No news stories since the last digest." in text
+    assert "No ONS data releases since the last digest." in text
+
+
+def test_the_email_uses_eco_fonts_without_loading_circular_std(store):
+    # DECISIONS.md, 14 Dec: Circular Std where it's installed, then Roboto from Google Fonts.
+    # Circular Std is licensed, so it isn't loaded from the web.
+    html = unescape(render_html(digest(store)))
+    assert "'Circular Std',Roboto,sans-serif" in html and "family=Roboto" in html
+    assert "Helvetica" not in html and "Arial" not in html
+    assert "CircularStd-" not in html
+
+
+def test_a_story_lists_its_5_newest_news_items_then_says_how_many_more(store):
+    items = [NewsItem(f"https://news.example/plan-{n}", f"Plan report {n}", "", datetime(2026, 11, 24, 8 + n, 0, tzinfo=UTC))
+             for n in range(7)]
+    store.record_news_poll("bbc-politics", datetime(2026, 11, 24, 16, 0, tzinfo=UTC), "ok", items)
+    run = make_stories(store, FakeClaude(replying(story("The plan", *(item.headline for item in items)))), WEDNESDAY_DIGEST)
+    text, html = render_text(digest(store, run)), render_html(digest(store, run))
+    shown = [f"Plan report {n}" for n in (6, 5, 4, 3, 2)]
+    for version in (text, html):
+        assert all(headline in version for headline in shown)
+        assert "Plan report 1" not in version and "Plan report 0" not in version
+        assert "and 2 more news items" in version
+
+
+def test_the_digest_opens_with_its_sections_and_what_each_holds(store):
+    with_news = digest(store, news(store))
+    assert with_news.contents == [
+        ("Status", None), ("Homepage map", None), ("News in brief", None),
+        ("Priority topics", 1), ("Economics news", 1), ("Data releases", 1), ("New on ECO", 1),
+    ]
+    text = render_text(with_news)
+    assert ("In this digest: Status, Homepage map, News in brief, Priority topics (1), Economics news (1), "
+            "Data releases (1), New on ECO (1).") in text
+    assert text.index("In this digest") < text.index("\nSTATUS\n")
+    html = render_html(with_news)
+    assert html.index("In this digest") < html.index(">Status</div>")
+    assert '<a href="#priority-topics"' in html and 'id="priority-topics"' in html  # each name links to its section
+
+
+def test_without_the_news_the_contents_list_the_homepage_sections(store):
+    assert digest(store).contents == [("Status", None), ("Homepage map", None), ("New on ECO", 1)]

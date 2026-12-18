@@ -1,6 +1,8 @@
 {#- The digest email. Email clients ignore most CSS, so layout is tables and every style is inline. -#}
-{#- ECO fonts (Circular Std; Spectral for titles) and colours, from EconomicsObservatory/ECOvisualisations. -#}
-{% set font = "'Circular Std',Helvetica,Arial,sans-serif" %}
+{#- ECO colours, from EconomicsObservatory/ECOvisualisations. Fonts (DECISIONS.md, 14 Dec 2026): Circular Std where
+    it's installed, then Roboto from Google Fonts, with Spectral for titles. Circular Std is licensed, so it isn't
+    loaded from the web. -#}
+{% set font = "'Circular Std',Roboto,sans-serif" %}
 {% set serif = "Spectral,Georgia,'Times New Roman',serif" %}
 {% set ink = "#122b39" %}{# ECO dark-blue #}
 {% set ink2 = "#676a86" %}{# ECO gray #}
@@ -73,7 +75,67 @@
 {% endmacro %}
 
 {% macro heading(text) %}
-<div style="font-family:{{ serif }};font-size:20px;line-height:26px;font-weight:600;color:{{ ink }};padding:28px 0 10px;">{{ text }}</div>
+<div id="{{ text | anchor }}" style="font-family:{{ serif }};font-size:20px;line-height:26px;font-weight:600;color:{{ ink }};padding:36px 0 12px;"><a name="{{ text | anchor }}"></a>{{ text }}</div>
+{% endmacro %}
+
+{#- Between the digest's three parts (the homepage, the news, and ECO's new articles): space, then a hairline. -#}
+{% macro divider() %}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+  <tr><td height="40" style="font-size:0;line-height:0;">&nbsp;</td></tr>
+  <tr><td height="1" bgcolor="{{ hairline }}" style="font-size:0;line-height:0;background-color:{{ hairline }};">&nbsp;</td></tr>
+</table>
+{% endmacro %}
+
+{#- The news (DECISIONS.md, 18 Dec 2026): the news in brief, then the stories in their groups, then the data releases. -#}
+{% set teal = "#36b7b4" %}{# ECO turquoise: stories that match no priority topic #}
+{% set rule = "#eeeef1" %}
+
+{% macro tag(text, kind="topic") %}
+{% set colours = {"topic": (badge, "#ffffff"), "quiet": ("#eeeef1", ink2), "data": ("#dff3f2", "#1d6b69")} %}
+<span style="display:inline-block;background-color:{{ colours[kind][0] }};color:{{ colours[kind][1] }};font-family:{{ font }};font-size:10px;line-height:14px;font-weight:700;padding:1px 6px;border-radius:3px;white-space:nowrap;">{{ text }}</span>
+{%- endmacro %}
+
+{% macro tags_for(shown) %}
+{% if shown.tag %}{{ tag(shown.tag) }}{% endif %}
+{% if shown.story.opinion %} {{ tag("Opinion", "quiet") }}{% endif %}
+{% if not shown.story.economic_angle %} {{ tag("No economic angle", "quiet") }}{% endif %}
+{% endmacro %}
+
+{% macro group_row(name, first) %}
+<tr><td colspan="3" bgcolor="#f8f8fa" style="background-color:#f8f8fa;padding:7px 14px 5px;{% if not first %}border-top:1px solid {{ hairline }};{% endif %}font-family:{{ font }};font-size:11px;line-height:15px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:{{ ink2 }};">{{ name }}</td></tr>
+{% endmacro %}
+
+{% macro brief_row(number, tags, text, link=none) %}
+<tr>
+  <td width="26" valign="top" style="padding:9px 8px 9px 14px;border-top:1px solid {{ rule }};font-family:{{ font }};font-size:14px;line-height:20px;color:{{ ink2 }};text-align:right;">{{ number }}</td>
+  <td width="116" valign="top" style="padding:10px 8px 9px 0;border-top:1px solid {{ rule }};">{{ tags }}</td>
+  <td valign="top" style="padding:9px 14px 9px 0;border-top:1px solid {{ rule }};font-family:{{ font }};font-size:14px;line-height:20px;color:{{ ink }};">{% if link %}<a href="{{ link }}" style="color:{{ ink }};">{{ text }}</a>{% else %}{{ text }}{% endif %}</td>
+</tr>
+{% endmacro %}
+
+{% macro card(shown) %}
+{% set story = shown.story %}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+<tr><td style="border:1px solid {{ hairline }};border-left:4px solid {{ badge if story.priority_topic else teal }};padding:12px 16px 14px;font-family:{{ font }};color:{{ ink }};">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+    <td valign="top" style="font-family:{{ serif }};font-size:17px;line-height:23px;font-weight:600;color:{{ ink }};"><span style="color:{{ ink2 }};font-weight:400;">{{ shown.number }}.</span> {{ story.headline }}</td>
+    <td valign="top" align="right" style="padding-left:12px;white-space:nowrap;">{{ tags_for(shown) }}</td>
+  </tr></table>
+  <div style="font-size:14px;line-height:21px;padding-top:6px;">{{ story.summary }}</div>
+  <div style="font-size:12px;line-height:18px;color:{{ ink2 }};font-style:italic;padding-top:10px;">
+  {% for release in shown.bulletins %}
+    <div>ONS, {{ uk_day(release.published) }}: <a href="{{ release.link }}" style="color:{{ ink }};">{{ release.title }}</a></div>
+  {% endfor %}
+  {% for item in shown.news_items[:NEWS_ITEMS_PER_STORY] %}
+    <div>{{ publishers(item) }}, {{ uk_day(item.published) }}: <a href="{{ item.link }}" style="color:{{ ink }};">{{ item.headline }}</a></div>
+  {% endfor %}
+  {% if shown.news_items | length > NEWS_ITEMS_PER_STORY %}
+    <div>and {{ (shown.news_items | length - NEWS_ITEMS_PER_STORY) | plural("more news item") }}</div>
+  {% endif %}
+  </div>
+</td></tr>
+</table>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">{{ gap(16) }}</table>
 {% endmacro %}
 <!DOCTYPE html>
 <html lang="en-GB">
@@ -83,16 +145,8 @@
 <meta name="color-scheme" content="light">
 <meta name="supported-color-schemes" content="light">
 <title>{{ digest.subject }}</title>
-<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@400;600&amp;display=swap" rel="stylesheet">
-<style>
-  /* Inside @media so Outlook for Windows, which can't load web fonts, ignores them and uses the fallbacks. */
-  @media screen {
-    {% for weight, name in [(400, "Book"), (500, "Medium"), (700, "Bold")] %}
-    @font-face { font-family: 'Circular Std'; font-weight: {{ weight }}; font-style: normal;
-      src: url('https://cdn.jsdelivr.net/gh/EconomicsObservatory/ECOvisualisations@de7a966a0f677131ec2783ba9e4a6858337ee988/guidelines/fonts/Circular/CircularStd-{{ name }}.otf') format('opentype'); }
-    {% endfor %}
-  }
-</style>
+{#- Outlook for Windows can't load web fonts, and falls back to the next font in each list. -#}
+<link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,400;0,500;0,700;1,400&amp;family=Spectral:wght@400;600&amp;display=swap" rel="stylesheet">
 </head>
 <body style="margin:0;padding:0;background-color:{{ page }};">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="{{ page }}" style="background-color:{{ page }};">
@@ -103,6 +157,10 @@
   <div style="font-size:12px;line-height:16px;color:{{ ink2 }};text-transform:uppercase;letter-spacing:0.06em;">ECO digest</div>
   <div style="font-family:{{ serif }};font-size:26px;line-height:32px;font-weight:600;padding-top:2px;">{{ "{:%A} {} {:%B}".format(digest.day, digest.day.day, digest.day) }}</div>
   <div style="font-size:15px;line-height:22px;padding-top:12px;">{{ digest.headline }}</div>
+  <div style="font-size:13px;line-height:21px;color:{{ ink2 }};padding:12px 0 0;margin-top:14px;border-top:1px solid {{ hairline }};">
+    <strong style="color:{{ ink }};">In this digest:</strong>
+    {% for name, count in digest.contents %}<a href="#{{ name | anchor }}" style="color:{{ ink2 }};white-space:nowrap;">{{ name }}{% if count is not none %} ({{ count }}){% endif %}</a>{% if not loop.last %} &middot; {% endif %}{% endfor %}
+  </div>
 
   {{ heading("Status") }}
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
@@ -145,6 +203,58 @@
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">{{ gap() }}</table>
   {{ columns([12, 13], 14, [15, 16]) }}
 
+  {% if digest.news_failed or digest.news %}
+  {{ divider() }}
+  {% endif %}
+  {% if digest.news_failed %}
+  {{ heading("News in brief") }}
+  <div style="font-size:14px;line-height:20px;">The news couldn't be summarised today, so this digest has no news or data releases. The function's logs have the details.</div>
+  {% elif digest.news %}
+  {% set news = digest.news %}
+  {{ heading("News in brief") }}
+  {% if news.groups or news.figures %}
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid {{ hairline }};">
+    {% for name, group in news.groups %}
+    {{ group_row(name, loop.first) }}
+    {% for shown in group %}
+    {{ brief_row(shown.number ~ ".", tags_for(shown), shown.story.gist) }}
+    {% endfor %}
+    {% endfor %}
+    {% if news.figures %}
+    {{ group_row("New data", not news.groups) }}
+    {% for data_tag, shown in news.figures %}
+    {{ brief_row("", tag(data_tag, "data"), shown.line, shown.release.link) }}
+    {% endfor %}
+    {% endif %}
+  </table>
+  {% else %}
+  <div style="font-size:14px;line-height:20px;">No news stories since the last digest.</div>
+  {% endif %}
+
+  {% for name, group in news.groups %}
+  {{ heading(name) }}
+  {% for shown in group %}
+  {{ card(shown) }}
+  {% endfor %}
+  {% endfor %}
+
+  {{ heading("Data releases") }}
+  {% if news.run.releases %}
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid {{ hairline }};">
+    {% for shown in news.run.releases %}
+    <tr><td style="padding:10px 14px;{% if not loop.first %}border-top:1px solid {{ rule }};{% endif %}font-family:{{ font }};font-size:14px;line-height:20px;color:{{ ink }};">
+      <a href="{{ shown.release.link }}" style="color:{{ ink }};font-weight:700;">{{ shown.release.title }}</a>{% if shown.notable %}&nbsp;{{ tag("Notable", "quiet") }}{% endif %}<br>
+      <span style="font-size:12px;color:{{ ink2 }};">{{ shown.release.published | short_day }} {{ shown.release.published | uk_time }}</span>
+      {% if shown.line %}<div style="padding-top:4px;">{{ shown.line }}</div>{% endif %}
+    </td></tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <div style="font-size:14px;line-height:20px;">No ONS data releases since the last digest.</div>
+  {% endif %}
+  {% endif %}
+
+  {{ divider() }}
   {{ heading("New on ECO") }}
   {% if digest.new_on_eco %}
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">

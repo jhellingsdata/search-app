@@ -5,6 +5,7 @@ import pytest
 
 from fakes import FakeResponse, FakeWeb
 from newsdesk.news import NEWS_SOURCES
+from newsdesk.ons import CALENDAR_API
 
 FIXTURES = Path(__file__).parent / "fixtures"
 ECO = "https://www.economicsobservatory.com"
@@ -31,6 +32,7 @@ def eco_web(homepage: str) -> FakeWeb:
         f"{ECO}/wp-json/wp/v2/user-charts/35271": FakeResponse((FIXTURES / "user_chart_35271.json").read_text()),
         f"{ECO}/wp-json/wp/v2/user-charts/35250": FakeResponse({"date_gmt": "2026-11-12T11:58:01"}),
         "https://www.gov.uk/bank-holidays.json": FakeResponse((FIXTURES / "bank_holidays_2026-11-23.json").read_text()),
+        CALENDAR_API: FakeResponse({"releases": []}),  # the ONS release calendar, for the digest's data releases
         **news_routes(),
     })
 
@@ -39,6 +41,7 @@ def eco_web(homepage: str) -> FakeWeb:
 def no_waiting_between_requests(monkeypatch):
     """Polls space out requests to the same site; tests needn't wait."""
     monkeypatch.setattr("newsdesk.news.sleep", lambda seconds: None)
+    monkeypatch.setattr("newsdesk.ons.sleep", lambda seconds: None)
 
 
 @pytest.fixture

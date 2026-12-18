@@ -1,5 +1,7 @@
 """The Lambda function's entry point. EventBridge Scheduler invokes it with {"run": "collect"} or
-{"run": "digest"}: a collect snapshots the homepage; a digest run collects, then sends the digest.
+{"run": "digest"}: a collect snapshots the homepage and polls the news; a digest run collects,
+groups the news since the last digest into stories with Claude, then sends the digest. If the
+stories fail, the digest still goes out, without the news.
 
 Only this function writes the database in S3 (ADR 0001), and reserved concurrency keeps it to one
 run at a time.
@@ -18,7 +20,9 @@ from newsdesk.collect import CollectResult, collect
 from newsdesk.digest import build_digest, is_digest_day
 from newsdesk.http import browser_session
 from newsdesk.mail import MailConfig, send_digest
+from newsdesk.ons import data_releases
 from newsdesk.storage import S3Archive, s3_store
+from newsdesk.stories import StoriesRun, bedrock_client, make_stories
 from newsdesk.workdays import current_bank_holidays
 
 METRICS_NAMESPACE = "Newsdesk"
@@ -67,16 +71,37 @@ def metrics_line(result: CollectResult, now: datetime) -> str:
     })
 
 
-def run(kind: str, s3, ses, ssm, session, now: datetime, config: Config) -> dict:
+def news_stories(store, claude, session, now: datetime, since: datetime | None = None) -> StoriesRun | Exception:
+    """The news and data releases since the last digest (or `since`), grouped into stories. A
+    failure is logged and returned, never raised: the digest goes out without the news."""
+    try:
+        return make_stories(store, claude, now, since=since,
+                            releases=lambda since, until: data_releases(session, since, until))
+    except Exception as error:  # Claude, Bedrock or a bug: none of them may stop the digest
+        log.exception("Couldn't make the stories, so the digest goes out without the news")
+        return error
+
+
+def _describe_stories(stories: StoriesRun | Exception | None) -> dict | None:
+    if stories is None:
+        return None
+    if isinstance(stories, Exception):
+        return {"failed": f"{type(stories).__name__}: {stories}"}
+    return {"stories": len(stories.stories), "news_items": stories.items_sent, "input_tokens": stories.input_tokens,
+            "output_tokens": stories.output_tokens, "cost_usd": round(stories.cost_usd, 4)}
+
+
+def run(kind: str, s3, ses, ssm, session, now: datetime, config: Config, claude) -> dict:
     if kind not in ("collect", "digest"):
         raise ValueError(f"Unknown run {kind!r}: expected 'collect' or 'digest'")
-    sent = None
+    sent = stories = None
     with s3_store(s3, config.bucket, config.database_path) as store:
         result = collect(store, session, S3Archive(s3, config.bucket), now)
         if kind == "digest":
             bank_holidays = current_bank_holidays(store, session, now)
             if is_digest_day(now, bank_holidays):
-                digest = build_digest(store, now, bank_holidays)
+                stories = news_stories(store, claude, session, now)
+                digest = build_digest(store, now, bank_holidays, stories)
                 send_digest(ses, ssm, config.mail, digest)
                 store.record_digest(now, digest.subject)
                 sent = digest.subject
@@ -90,6 +115,7 @@ def run(kind: str, s3, ses, ssm, session, now: datetime, config: Config) -> dict
         "flags": result.flags,
         "arrivals": [{"post_id": a.post_id, "kind": a.kind, "position": a.position} for a in result.arrivals],
         "digest": sent,
+        "stories": _describe_stories(stories),
         "news": {
             "new_items": sum(poll.new_items for poll in result.news),
             "failed": {poll.source: poll.outcome for poll in result.news if poll.outcome.startswith("failed")},
@@ -108,4 +134,5 @@ def handler(event, context):
         session=browser_session(),
         now=datetime.now(UTC),
         config=Config.from_environment(),
+        claude=bedrock_client(),
     )

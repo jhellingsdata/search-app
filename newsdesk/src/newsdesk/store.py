@@ -8,7 +8,8 @@ from pathlib import Path
 from newsdesk.arrivals import Arrival
 from newsdesk.homepage import Card, Snapshot
 from newsdesk.news import NewsItem, RecordedNewsItem
-from newsdesk.stories import StoriesRun, Story
+from newsdesk.ons import DataRelease
+from newsdesk.stories import ShownRelease, StoriesRun, Story
 from newsdesk.wordpress import Article
 
 SCHEMA = """
@@ -128,6 +129,34 @@ CREATE TABLE IF NOT EXISTS story_news_items (
     link TEXT NOT NULL REFERENCES news_items (link),
     PRIMARY KEY (run_id, rank, position),
     FOREIGN KEY (run_id, rank) REFERENCES stories (run_id, rank)
+);
+-- ONS data releases sent to Claude (P2 step 12).
+CREATE TABLE IF NOT EXISTS data_releases (
+    uri TEXT PRIMARY KEY,  -- its calendar page, e.g. /releases/consumerpriceinflationuknovember2026
+    title TEXT NOT NULL,
+    summary TEXT NOT NULL,
+    published TEXT NOT NULL,
+    headline TEXT,  -- the headline release's series, if it is one
+    link TEXT NOT NULL,  -- its bulletin, or its calendar page
+    main_points TEXT NOT NULL  -- a JSON list
+);
+-- The data releases each story draws on.
+CREATE TABLE IF NOT EXISTS story_data_releases (
+    run_id INTEGER NOT NULL,
+    rank INTEGER NOT NULL,
+    position INTEGER NOT NULL,
+    uri TEXT NOT NULL REFERENCES data_releases (uri),
+    PRIMARY KEY (run_id, rank, position),
+    FOREIGN KEY (run_id, rank) REFERENCES stories (run_id, rank)
+);
+-- The data releases each run shows: every headline release, then the notable ones.
+CREATE TABLE IF NOT EXISTS story_run_data_releases (
+    run_id INTEGER NOT NULL REFERENCES story_runs (id),
+    position INTEGER NOT NULL,
+    uri TEXT NOT NULL REFERENCES data_releases (uri),
+    notable INTEGER NOT NULL,
+    line TEXT,  -- a headline release's figures, or why a notable release matters
+    PRIMARY KEY (run_id, position)
 );
 """
 
@@ -375,7 +404,8 @@ class Store:
 
     # Stories
 
-    def record_stories(self, run: StoriesRun) -> int:
+    def record_stories(self, run: StoriesRun, releases_sent=()) -> int:
+        """Store a run, with the data releases sent to Claude so its stories can cite any of them."""
         with self.db:
             run_id = self.db.execute(
                 "INSERT INTO story_runs (made_at, since, items_sent, model, input_tokens, output_tokens, cost_usd)"
@@ -393,7 +423,32 @@ class Store:
                 "INSERT INTO story_news_items (run_id, rank, position, link) VALUES (?, ?, ?, ?)",
                 [(run_id, s.rank, position, link) for s in run.stories for position, link in enumerate(s.links)],
             )
+            self.db.executemany(
+                "INSERT OR REPLACE INTO data_releases (uri, title, summary, published, headline, link, main_points)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?)",
+                [(r.uri, r.title, r.summary, r.published.isoformat(), r.headline, r.link, json.dumps(list(r.main_points)))
+                 for r in releases_sent],
+            )
+            self.db.executemany(
+                "INSERT INTO story_data_releases (run_id, rank, position, uri) VALUES (?, ?, ?, ?)",
+                [(run_id, s.rank, position, uri) for s in run.stories for position, uri in enumerate(s.releases)],
+            )
+            self.db.executemany(
+                "INSERT INTO story_run_data_releases (run_id, position, uri, notable, line) VALUES (?, ?, ?, ?, ?)",
+                [(run_id, position, shown.release.uri, shown.notable, shown.line)
+                 for position, shown in enumerate(run.releases)],
+            )
         return run_id
+
+    def data_releases_by_uri(self, uris) -> dict[str, DataRelease]:
+        uris = list(uris)
+        rows = self.db.execute(
+            "SELECT uri, title, summary, published, headline, link, main_points FROM data_releases"
+            f" WHERE uri IN ({', '.join('?' for _ in uris)})",
+            uris,
+        ) if uris else []
+        return {uri: DataRelease(uri, title, summary, _time(published), headline, link, tuple(json.loads(points)))
+                for uri, title, summary, published, headline, link, points in rows}
 
     def latest_stories(self) -> StoriesRun | None:
         row = self.db.execute(
@@ -408,13 +463,24 @@ class Store:
             "SELECT rank, link FROM story_news_items WHERE run_id = ? ORDER BY rank, position", (run_id,)
         ):
             links.setdefault(rank, []).append(link)
+        cited: dict[int, list[str]] = {}
+        for rank, uri in self.db.execute(
+            "SELECT rank, uri FROM story_data_releases WHERE run_id = ? ORDER BY rank, position", (run_id,)
+        ):
+            cited.setdefault(rank, []).append(uri)
+        shown_rows = self.db.execute(
+            "SELECT uri, notable, line FROM story_run_data_releases WHERE run_id = ? ORDER BY position", (run_id,)
+        ).fetchall()
+        releases = self.data_releases_by_uri({uri for uri, _, _ in shown_rows})
         stories = tuple(
             Story(rank, headline, gist, summary, tuple(links.get(rank, ())), bool(economic_angle), bool(opinion),
-                  priority_topic)
+                  priority_topic, tuple(cited.get(rank, ())))
             for rank, headline, gist, summary, economic_angle, opinion, priority_topic in self.db.execute(
                 "SELECT rank, headline, gist, summary, economic_angle, opinion, priority_topic"
                 " FROM stories WHERE run_id = ? ORDER BY rank",
                 (run_id,),
             )
         )
-        return StoriesRun(_time(made_at), _time(since), items_sent, stories, model, input_tokens, output_tokens, cost_usd)
+        shown = tuple(ShownRelease(releases[uri], bool(notable), line) for uri, notable, line in shown_rows)
+        return StoriesRun(_time(made_at), _time(since), items_sent, stories, model, input_tokens, output_tokens, cost_usd,
+                          shown)

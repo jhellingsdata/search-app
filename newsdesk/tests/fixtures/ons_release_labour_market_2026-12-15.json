@@ -1,0 +1,53 @@
+{
+ "date_changes": [],
+ "description": {
+  "cancellation_notice": [],
+  "cancelled": false,
+  "finalised": true,
+  "migration_link": "",
+  "national_statistic": true,
+  "next_release": "19 January 2027",
+  "provisional_date": "",
+  "published": true,
+  "release_date": "2026-12-15T07:00:00.000Z",
+  "summary": "Estimates of employment, unemployment, inactivity, average weekly earnings, vacancies and other labour market related statistics for the UK.",
+  "survey": "",
+  "title": "UK Labour Market: December 2026",
+  "welsh_statistic": false
+ },
+ "links": [],
+ "markdown": [],
+ "related_datasets": [
+  {
+   "summary": "Public and private sector employment, UK, published quarterly, seasonally adjusted.\n",
+   "title": "EMP02: Public and private sector employment",
+   "uri": "/employmentandlabourmarket/peopleinwork/employmentandemployeetypes/datasets/publicandprivatesectoremploymentemp02"
+  }
+ ],
+ "related_api_datasets": [],
+ "related_documents": [
+  {
+   "summary": "Estimates of employment, unemployment and economic inactivity for the UK.",
+   "title": "Employment in the UK: December 2026",
+   "uri": "/employmentandlabourmarket/peopleinwork/employmentandemployeetypes/bulletins/employmentintheuk/december2026"
+  },
+  {
+   "summary": "Estimates of employment, unemployment, economic inactivity, and other employment-related statistics for the UK. ",
+   "title": "Labour market overview, UK: December 2026",
+   "uri": "/employmentandlabourmarket/peopleinwork/employmentandemployeetypes/bulletins/uklabourmarket/december2026"
+  },
+  {
+   "summary": "Estimates of growth in earnings for employees before tax and other deductions from pay.",
+   "title": "Average weekly earnings in Great Britain: December 2026",
+   "uri": "/employmentandlabourmarket/peopleinwork/employmentandemployeetypes/bulletins/averageweeklyearningsingreatbritain/december2026"
+  },
+  {
+   "summary": "Estimates of the number of vacancies and jobs for the UK.",
+   "title": "Vacancies and jobs in the UK: December 2026",
+   "uri": "/employmentandlabourmarket/peopleinwork/employmentandemployeetypes/bulletins/jobsandvacanciesintheuk/december2026"
+  }
+ ],
+ "related_methodology": [],
+ "related_methodology_article": [],
+ "uri": "/releases/uklabourmarketdecember2026"
+}

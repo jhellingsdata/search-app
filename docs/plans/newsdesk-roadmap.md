@@ -9,9 +9,11 @@ In progress: see [newsdesk-p2.md](newsdesk-p2.md).
 
 ## P3: key dates
 
-- **ONS:** the release calendar API (`https://api.beta.ons.gov.uk/v1/search/releases`; check the upcoming-release filters when P3 starts), filtered to the release list in `DECISIONS.md` round 2.
+Follows P2, starting with the ONS part (`DECISIONS.md`, 16 Dec 2026).
+
+- **ONS:** the release calendar API, as P2 step 12 reads it, with `release-type=type-upcoming` (checked 16 Dec: it lists confirmed and provisional dates). It covers every headline release, plus up to 3 notable releases that Claude picks, by the same rules as step 12.
 - **Central banks:** `newsdesk/central_bank_dates.yaml` holds the Bank of England MPC, Fed FOMC and ECB monetary policy meeting dates for the next 12 months. Refresh it each December.
-- **In the digest:** the key dates for the next 7 days, today's first, each with a re-post idea where one fits.
+- **In the digest:** the second part of the Data section, "Due in the next 7 days", lists the key dates, today's first, each with a re-post idea where one fits.
 
 ## P4: team rollout and take-up
 
@@ -32,3 +34,4 @@ In progress: see [newsdesk-p2.md](newsdesk-p2.md).
 
 - 2026-11-23: outline written at the end of scoping.
 - 2026-12-14: P2's details moved into [newsdesk-p2.md](newsdesk-p2.md); GA4 site stats added to the backlog.
+- 2026-12-16: P3 now starts with the ONS part, reusing P2 step 12, and its key dates join the digest's Data section.

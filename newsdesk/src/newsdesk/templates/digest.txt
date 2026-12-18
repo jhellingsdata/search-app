@@ -4,6 +4,9 @@
 
 {{ digest.headline }}
 
+In this digest: {% for name, count in digest.contents %}{{ name }}{% if count is not none %} ({{ count }}){% endif %}{{ "." if loop.last else ", " }}{% endfor %}
+
+
 
 STATUS
 
@@ -20,6 +23,72 @@ Card {{ number }}: {{ card.heading }}{% if card.title %}: {{ card.title }}{% end
 
 {% endfor %}
 
+{% if digest.news_failed %}
+NEWS IN BRIEF
+
+The news couldn't be summarised today, so this digest has no news or data releases. The function's logs have the details.
+
+
+{% elif digest.news %}
+{% set news = digest.news %}
+NEWS IN BRIEF
+
+{% for name, group in news.groups %}
+{{ name }}
+{% for shown in group %}
+{{ shown.number }}. {% if shown.tag %}[{{ shown.tag }}] {% endif %}{{ shown.story.gist }}
+{% endfor %}
+
+{% endfor %}
+{% if news.figures %}
+New data
+{% for data_tag, shown in news.figures %}
+[{{ data_tag }}] {{ shown.line }}
+{% endfor %}
+
+{% endif %}
+{% if not news.groups and not news.figures %}
+No news stories since the last digest.
+
+{% endif %}
+{% for name, group in news.groups %}
+
+{{ name | upper }}
+
+{% for shown in group %}
+{{ shown.number }}. {{ shown.story.headline }}{% if shown.tag %} [{{ shown.tag }}]{% endif %}{% if shown.story.opinion %} [Opinion]{% endif %}{% if not shown.story.economic_angle %} [No economic angle]{% endif %}
+
+{{ shown.story.summary }}
+{% for release in shown.bulletins %}
+  ONS, {{ uk_day(release.published) }}: {{ release.title }}
+    {{ release.link }}
+{% endfor %}
+{% for item in shown.news_items[:NEWS_ITEMS_PER_STORY] %}
+  {{ publishers(item) }}, {{ uk_day(item.published) }}: {{ item.headline }}
+    {{ item.link }}
+{% endfor %}
+{% if shown.news_items | length > NEWS_ITEMS_PER_STORY %}
+  and {{ (shown.news_items | length - NEWS_ITEMS_PER_STORY) | plural("more news item") }}
+{% endif %}
+
+{% endfor %}
+{% endfor %}
+
+DATA RELEASES
+
+{% for shown in news.run.releases %}
+{{ shown.release.title }}{% if shown.notable %} [Notable]{% endif %}, {{ shown.release.published | short_day }} {{ shown.release.published | uk_time }}
+{% if shown.line %}
+{{ shown.line }}
+{% endif %}
+  {{ shown.release.link }}
+
+{% else %}
+No ONS data releases since the last digest.
+
+{% endfor %}
+
+{% endif %}
 NEW ON ECO
 
 {% for item in digest.new_on_eco %}

@@ -1,0 +1,363 @@
+{
+ "took": 8,
+ "breakdown": {
+  "total": 19,
+  "published": 19,
+  "cancelled": 1
+ },
+ "releases": [
+  {
+   "uri": "/releases/labourmarketintheregionsoftheukdecember2026",
+   "date_changes": null,
+   "description": {
+    "title": "Labour market in the regions of the UK: December 2026",
+    "summary": "Regional, local authority, and parliamentary constituency breakdowns of changes in UK employment, unemployment, and economic inactivity, and other related statistics. These are official statistics in development.",
+    "release_date": "2026-12-15T07:00:00.000Z",
+    "published": true,
+    "cancelled": false,
+    "finalised": true,
+    "postponed": false,
+    "census": false
+   },
+   "highlight": {
+    "summary": "Regional, local authority, and parliamentary constituency breakdowns of changes in UK employment, unemployment, and economic inactivity, and other related statistics. These are official statistics in development.",
+    "title": "Labour market in the regions of the UK: December 2026"
+   }
+  },
+  {
+   "uri": "/releases/publicsectoremploymentukseptember2026",
+   "date_changes": null,
+   "description": {
+    "title": "Public sector employment, UK: September 2026",
+    "summary": "Quarterly estimates on a headcount and full-time equivalent basis by sector, industry and region.",
+    "release_date": "2026-12-15T07:00:00.000Z",
+    "published": true,
+    "cancelled": false,
+    "finalised": true,
+    "postponed": false,
+    "census": false
+   },
+   "highlight": {
+    "summary": "Quarterly estimates on a headcount and full-time equivalent basis by sector, industry and region.",
+    "title": "Public sector employment, UK: September 2026"
+   }
+  },
+  {
+   "uri": "/releases/publicsectoremploymentukseptember2026timeseries",
+   "date_changes": null,
+   "description": {
+    "title": "Public sector employment, UK: September 2026 time series",
+    "summary": "Seasonally adjusted and non-seasonally adjusted quarterly time series of UK public sector employment, containing the latest estimates.",
+    "release_date": "2026-12-15T07:00:00.000Z",
+    "published": true,
+    "cancelled": false,
+    "finalised": true,
+    "postponed": false,
+    "census": false
+   },
+   "highlight": {
+    "summary": "Seasonally adjusted and non-seasonally adjusted quarterly time series of UK public sector employment, containing the latest estimates.",
+    "title": "Public sector employment, UK: September 2026 time series"
+   }
+  },
+  {
+   "uri": "/releases/uklabourmarketdecember2026",
+   "date_changes": null,
+   "description": {
+    "title": "UK Labour Market: December 2026",
+    "summary": "Estimates of employment, unemployment, inactivity, average weekly earnings, vacancies and other labour market related statistics for the UK.",
+    "release_date": "2026-12-15T07:00:00.000Z",
+    "published": true,
+    "cancelled": false,
+    "finalised": true,
+    "postponed": false,
+    "census": false
+   },
+   "highlight": {
+    "summary": "Estimates of employment, unemployment, inactivity, average weekly earnings, vacancies and other labour market related statistics for the UK.",
+    "title": "UK Labour Market: December 2026"
+   }
+  },
+  {
+   "uri": "/releases/earningsandemploymentfrompayasyouearnrealtimeinformationukdecember2026",
+   "date_changes": null,
+   "description": {
+    "title": "Earnings and employment from Pay As You Earn Real Time Information, UK: December 2026",
+    "summary": "Monthly estimates of payrolled employees and their pay from HM Revenue and Customs’ (HMRC’s) Pay As You Earn (PAYE) Real Time Information (RTI) data. This is a joint release between HMRC and the Office for National Statistics (ONS). ",
+    "release_date": "2026-12-15T07:00:00.000Z",
+    "published": true,
+    "cancelled": false,
+    "finalised": true,
+    "postponed": false,
+    "census": false
+   },
+   "highlight": {
+    "summary": "Monthly estimates of payrolled employees and their pay from HM Revenue and Customs’ (HMRC’s) Pay As You Earn (PAYE) Real Time Information (RTI) data. This is a joint release between HMRC and the Office for National Statistics (ONS). ",
+    "title": "Earnings and employment from Pay As You Earn Real Time Information, UK: December 2026"
+   }
+  },
+  {
+   "uri": "/releases/uklabourmarketstatisticsquarterlyqualityassessmentdecember2026",
+   "date_changes": null,
+   "description": {
+    "title": "UK labour market statistics quarterly quality assessment: December 2026",
+    "summary": "A quarterly quality assessment of UK labour market statistics.",
+    "release_date": "2026-12-15T07:00:00.000Z",
+    "published": true,
+    "cancelled": false,
+    "finalised": true,
+    "postponed": false,
+    "census": false
+   },
+   "highlight": {
+    "summary": "A quarterly quality assessment of UK labour market statistics.",
+    "title": "UK labour market statistics quarterly quality assessment: December 2026"
+   }
+  },
+  {
+   "uri": "/releases/labourmarketstatisticstimeseriesdecember2026",
+   "date_changes": null,
+   "description": {
+    "title": "Labour market statistics time series: December 2026",
+    "summary": "Large dataset which contains labour market statistics data time series.",
+    "release_date": "2026-12-15T07:00:00.000Z",
+    "published": true,
+    "cancelled": false,
+    "finalised": true,
+    "postponed": false,
+    "census": false
+   },
+   "highlight": {
+    "summary": "Large dataset which contains labour market statistics data time series.",
+    "title": "Labour market statistics time series: December 2026"
+   }
+  },
+  {
+   "uri": "/releases/internationaltradeinuknationsregionsandcities2024",
+   "date_changes": [
+    {
+     "change_notice": "We are postponing the International trade in UK nations, regions and cities: 2024 release, due to be published on 10 November 2026. This will allow additional time to resolve an issue identified during quality assurance and ensure the estimates meet the required quality standards. This release will now be published on 15 December 2026. We apologise for any inconvenience that this may cause.",
+     "previous_date": "2026-11-10T09:30:00.000Z"
+    }
+   ],
+   "description": {
+    "title": "International trade in UK nations, regions and cities: 2024",
+    "summary": "Estimated value of exports and imports of goods and services for International Territory Levels 1, 2 and 3, and city regions. Includes EU and non-EU split along with data for top 20 partner countries.",
+    "release_date": "2026-12-15T09:30:00.000Z",
+    "published": true,
+    "cancelled": false,
+    "finalised": true,
+    "postponed": true,
+    "census": false
+   },
+   "highlight": {
+    "summary": "Estimated value of exports and imports of goods and services for International Territory Levels 1, 2 and 3, and city regions. Includes EU and non-EU split along with data for top 20 partner countries.",
+    "title": "International trade in UK nations, regions and cities: 2024"
+   }
+  },
+  {
+   "uri": "/releases/consumerpriceinflationuknovember2026timeseries",
+   "date_changes": null,
+   "description": {
+    "title": "Consumer price inflation, UK: November 2026 time series",
+    "summary": "Price indices percentage changes and weights for the different measures of consumer price inflation",
+    "release_date": "2026-12-16T07:00:00.000Z",
+    "published": true,
+    "cancelled": false,
+    "finalised": true,
+    "postponed": false,
+    "census": false
+   },
+   "highlight": {
+    "summary": "Price indices percentage changes and weights for the different measures of consumer price inflation",
+    "title": "Consumer price inflation, UK: November 2026 time series"
+   }
+  },
+  {
+   "uri": "/releases/producerpriceinflationuknovember2026",
+   "date_changes": null,
+   "description": {
+    "title": "Producer price inflation, UK: November 2026",
+    "summary": "Changes in the prices of goods bought and sold by UK manufacturers including price indices of materials and fuels purchased (input prices) and factory gate prices (output prices). ",
+    "release_date": "2026-12-16T07:00:00.000Z",
+    "published": true,
+    "cancelled": false,
+    "finalised": true,
+    "postponed": false,
+    "census": false
+   },
+   "highlight": {
+    "summary": "Changes in the prices of goods bought and sold by UK manufacturers including price indices of materials and fuels purchased (input prices) and factory gate prices (output prices). ",
+    "title": "Producer price inflation, UK: November 2026"
+   }
+  },
+  {
+   "uri": "/releases/producerpriceinflationuknovember2026timeseries",
+   "date_changes": null,
+   "description": {
+    "title": "Producer price inflation, UK: November 2026 time series",
+    "summary": "The time series dataset connected to the Producer price inflation, UK: November 2026 bulletin .",
+    "release_date": "2026-12-16T07:00:00.000Z",
+    "published": true,
+    "cancelled": false,
+    "finalised": true,
+    "postponed": false,
+    "census": false
+   },
+   "highlight": {
+    "summary": "The time series dataset connected to the Producer price inflation, UK: November 2026 bulletin .",
+    "title": "Producer price inflation, UK: November 2026 time series"
+   }
+  },
+  {
+   "uri": "/releases/consumerpriceinflationuknovember2026",
+   "date_changes": null,
+   "description": {
+    "title": "Consumer price inflation, UK: November 2026",
+    "summary": "<p>Price indices percentage changes and weights for the different measures of consumer price inflation. These are accredited official statistics.</p>\n\n<p>Detailed lower level indices, price quote data, and further microdata outputs supporting CPI, CPIH and RPI statistics. These supporting data are not accredited official statistics, but publication alongside our headline measures of inflation provides greater transparency and enables more detailed analysis of consumer price movements.</p>",
+    "release_date": "2026-12-16T07:00:00.000Z",
+    "published": true,
+    "cancelled": false,
+    "finalised": true,
+    "postponed": false,
+    "census": false
+   },
+   "highlight": {
+    "summary": "<p>Price indices percentage changes and weights for the different measures of consumer price inflation. These are accredited official statistics.</p>\n\n<p>Detailed lower level indices, price quote data, and further microdata outputs supporting CPI, CPIH and RPI statistics. These supporting data are not accredited official statistics, but publication alongside our headline measures of inflation provides greater transparency and enables more detailed analysis of consumer price movements.</p>",
+    "title": "Consumer price inflation, UK: November 2026"
+   }
+  },
+  {
+   "uri": "/releases/estimatingexcessdeathsintheukmethodologychangesdecember2026",
+   "date_changes": null,
+   "description": {
+    "title": "Estimating excess deaths in the UK, methodology changes: December 2026",
+    "summary": "The development, testing and recommended implementation of public and bank holiday, and other adjustments in the estimation of excess deaths.",
+    "release_date": "2026-12-16T09:30:00.000Z",
+    "published": true,
+    "cancelled": false,
+    "finalised": true,
+    "postponed": false,
+    "census": false
+   },
+   "highlight": {
+    "summary": "The development, testing and recommended implementation of public and bank holiday, and other adjustments in the estimation of excess deaths.",
+    "title": "Estimating excess deaths in the UK, methodology changes: December 2026"
+   }
+  },
+  {
+   "uri": "/releases/trendsinukbusinessdynamismandproductivity2026",
+   "date_changes": [
+    {
+     "change_notice": "We are postponing the Trends in UK business dynamism and productivity: 2026 release, due to be published on 9 December 2026. This is to allow time for further quality assurance. This release will now be published on 16 December 2026.",
+     "previous_date": "2026-12-09T09:30:00.000Z"
+    }
+   ],
+   "description": {
+    "title": "Trends in UK business dynamism and productivity: 2026",
+    "summary": "Statistics on firm-level productivity, business dynamism and business markup estimates, showing how the economy has changed from 1997 to 2025. These are official statistics in development.",
+    "release_date": "2026-12-16T09:30:00.000Z",
+    "published": true,
+    "cancelled": false,
+    "finalised": true,
+    "postponed": true,
+    "census": false
+   },
+   "highlight": {
+    "summary": "Statistics on firm-level productivity, business dynamism and business markup estimates, showing how the economy has changed from 1997 to 2025. These are official statistics in development.",
+    "title": "Trends in UK business dynamism and productivity: 2026"
+   }
+  },
+  {
+   "uri": "/releases/businessregisterandemploymentsurveybresrevisedresults2024fortheuk",
+   "date_changes": null,
+   "description": {
+    "title": "Business Register and Employment Survey (BRES): revised results 2024 for the UK",
+    "summary": "The Business Register and Employment Survey (BRES) is the official source of employee and employment estimates by detailed geography and industry, for regions and some local authorities.",
+    "release_date": "2026-12-16T09:30:00.000Z",
+    "published": true,
+    "cancelled": false,
+    "finalised": true,
+    "postponed": false,
+    "census": false
+   },
+   "highlight": {
+    "summary": "The Business Register and Employment Survey (BRES) is the official source of employee and employment estimates by detailed geography and industry, for regions and some local authorities.",
+    "title": "Business Register and Employment Survey (BRES): revised results 2024 for the UK"
+   }
+  },
+  {
+   "uri": "/releases/deathsregisteredweeklyinenglandandwalesprovisionalweekending4december2026",
+   "date_changes": null,
+   "description": {
+    "title": "Deaths registered weekly in England and Wales, provisional: week ending 4 December 2026",
+    "summary": "Provisional number of deaths registered in England and Wales in the latest weeks.",
+    "release_date": "2026-12-16T09:30:00.000Z",
+    "published": true,
+    "cancelled": false,
+    "finalised": true,
+    "postponed": false,
+    "census": false
+   },
+   "highlight": {
+    "summary": "Provisional number of deaths registered in England and Wales in the latest weeks.",
+    "title": "Deaths registered weekly in England and Wales, provisional: week ending 4 December 2026"
+   }
+  },
+  {
+   "uri": "/releases/contributionstothe12monthrateofcpihbyimportintensitynovember2026",
+   "date_changes": null,
+   "description": {
+    "title": "Contributions to the 12-month rate of CPI(H) by import intensity: November 2026",
+    "summary": "A longer time series of contributions to the Consumer Prices Index including owner occupiers' housing costs (CPIH) and Consumer Prices Index (CPI), UK, monthly.",
+    "release_date": "2026-12-16T09:30:00.000Z",
+    "published": true,
+    "cancelled": false,
+    "finalised": true,
+    "postponed": false,
+    "census": false
+   },
+   "highlight": {
+    "summary": "A longer time series of contributions to the Consumer Prices Index including owner occupiers' housing costs (CPIH) and Consumer Prices Index (CPI), UK, monthly.",
+    "title": "Contributions to the 12-month rate of CPI(H) by import intensity: November 2026"
+   }
+  },
+  {
+   "uri": "/releases/privaterentalaffordabilityenglandwalesandnorthernireland2025",
+   "date_changes": null,
+   "description": {
+    "title": "Private rental affordability, England, Wales and Northern Ireland: 2025",
+    "summary": "Private rent prices by country and English region, expressed as a percentage of gross monthly income of private renting households. Part of our additional measures of housing affordability series.",
+    "release_date": "2026-12-16T09:30:00.000Z",
+    "published": true,
+    "cancelled": false,
+    "finalised": true,
+    "postponed": false,
+    "census": false,
+    "provisional_date": "16 December 2026 9:30am"
+   },
+   "highlight": {
+    "summary": "Private rent prices by country and English region, expressed as a percentage of gross monthly income of private renting households. Part of our additional measures of housing affordability series.",
+    "title": "Private rental affordability, England, Wales and Northern Ireland: 2025"
+   }
+  },
+  {
+   "uri": "/releases/privaterentandhousepricesukdecember2026",
+   "date_changes": null,
+   "description": {
+    "title": "Private rent and house prices, UK: December 2026",
+    "summary": "The Price Index of Private Rents (PIPR) measures private rent inflation for new and existing tenancies. The UK House Price Index measures house price inflation.",
+    "release_date": "2026-12-16T09:30:00.000Z",
+    "published": true,
+    "cancelled": false,
+    "finalised": true,
+    "postponed": false,
+    "census": false
+   },
+   "highlight": {
+    "summary": "The Price Index of Private Rents (PIPR) measures private rent inflation for new and existing tenancies. The UK House Price Index measures house price inflation.",
+    "title": "Private rent and house prices, UK: December 2026"
+   }
+  }
+ ]
+}

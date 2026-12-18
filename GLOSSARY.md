@@ -103,6 +103,28 @@ _Avoid_: op-ed, comment piece
 What a story has when it bears on the economy: growth, jobs, prices, incomes, business, trade, the public finances or economic policy. Stories without one are left out of the digest unless they match a priority topic.
 _Avoid_: economic relevance, econ story
 
+## Data releases
+
+**Data release**:
+A set of official statistics published on a date announced in advance in the ONS release calendar, such as the monthly consumer price inflation figures. One release can hold several datasets.
+_Avoid_: dataset, data drop
+
+**Bulletin**:
+The ONS's written account of a data release, opening with its main points and figures. A few releases come with an article instead. The digest links to it.
+_Avoid_: report, release page (the calendar entry)
+
+**Headline release**:
+One of the data releases the digest always covers: consumer and producer price inflation, monthly and quarterly GDP, the labour market, the public finances and retail sales.
+_Avoid_: key release, main release, priority dataset
+
+**Headline figures**:
+A headline release's main numbers in one line, such as "CPI inflation held at 3.6% in November; core CPI 2.8%". The digest gives them under *New data*.
+_Avoid_: key stats, data line
+
+**Notable release**:
+Any other data release worth an editor's attention: regional or local data, a new or long-awaited dataset, or one bearing on a priority topic.
+_Avoid_: interesting data, other release
+
 ## Digest
 
 **Newsdesk**:
@@ -110,7 +132,7 @@ The automated system that tracks the homepage, reads the news and sends the dige
 _Avoid_: news recommender, morning automation
 
 **Digest**:
-The daily email: homepage staleness, a summary of the economics news, recommendations and key dates.
+The daily email: homepage staleness, a summary of the economics news, recommendations, new data releases and key dates.
 _Avoid_: briefing, newsletter, morning email
 
 **Recommendation**:
@@ -121,4 +143,4 @@ _Avoid_: suggestion, match
 A recommendation whose ECO article arrives on the homepage within 5 working days of being recommended.
 
 **Key date**:
-A scheduled event the digest flags in advance: a significant ONS data release or a central bank's monetary policy decision.
+A scheduled event the digest flags in advance: a headline or notable release, or a central bank's monetary policy decision.

@@ -1,0 +1,25 @@
+# Headline releases: the ONS data releases the digest always covers (DECISIONS.md, round 2 and
+# 16 Dec 2026). Each is named by its series: the part of the release title before the last colon,
+# as in "Consumer price inflation, UK: November 2026". Matching ignores case and punctuation, as
+# the ONS varies them ("UK Labour Market", "UK Labour market").
+#
+# Each has a short tag, which names its line of figures in the In brief list. Where a release has
+# several bulletins, `bulletin` names the one to link. The main points of all of them go to Claude.
+
+- series: Consumer price inflation, UK
+  tag: Consumer prices
+- series: Producer price inflation, UK
+  tag: Producer prices
+- series: GDP monthly estimate, UK
+  tag: Monthly GDP
+- series: GDP first quarterly estimate, UK
+  tag: Quarterly GDP
+- series: GDP quarterly national accounts, UK
+  tag: National accounts
+- series: UK Labour Market
+  tag: Labour market
+  bulletin: Labour market overview, UK
+- series: Public sector finances, UK
+  tag: Public finances
+- series: Retail sales, Great Britain
+  tag: Retail sales

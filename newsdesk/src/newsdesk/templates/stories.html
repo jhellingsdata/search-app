@@ -1,10 +1,11 @@
 {#- A page for reviewing one run of the stories step (`newsdesk stories`). Not sent: the digest's
     own news sections come in P2 step 8. ECO's fonts: Circular Std where it's installed, then Roboto
-    (loaded from Google Fonts, as Circular Std is licensed), with Spectral for titles. -#}
-{% macro tags_for(story) %}
-{% if story.priority_topic %}<span class="tag">{{ tags.get(story.priority_topic, story.priority_topic) }}</span>{% endif %}
-{% if story.opinion %}<span class="tag quiet">Opinion</span>{% endif %}
-{% if not story.economic_angle %}<span class="tag quiet">No economic angle</span>{% endif %}
+    (loaded from Google Fonts, as Circular Std is licensed), with Spectral for titles. News items are in
+    italic, so they stand apart from the summary: Roboto's own italic is loaded, not a slanted roman. -#}
+{% macro tags_for(shown) %}
+{% if shown.tag %}<span class="tag">{{ shown.tag }}</span>{% endif %}
+{% if shown.story.opinion %}<span class="tag quiet">Opinion</span>{% endif %}
+{% if not shown.story.economic_angle %}<span class="tag quiet">No economic angle</span>{% endif %}
 {% endmacro %}
 <!doctype html>
 <html lang="en-GB">
@@ -14,27 +15,44 @@
 <title>Stories, {{ uk_time(run.made_at) }}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Spectral:wght@600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,400;0,500;0,700;1,400&family=Spectral:wght@600&display=swap">
 <style>
   body { margin: 0; background: #f4f4f6; color: #122b39; font-family: 'Circular Std', Roboto, sans-serif; }
   main { max-width: 720px; margin: 0 auto; padding: 24px 16px 48px; }
   h1 { font-family: Spectral, Georgia, serif; font-size: 26px; margin: 0 0 4px; }
   h2 { font-size: 13px; font-weight: 500; text-transform: uppercase; letter-spacing: .06em; color: #676a86; margin: 24px 0 8px; }
   .meta { color: #676a86; font-size: 14px; margin: 0; }
-  ol.brief { background: #fff; border: 1px solid #dcdde3; margin: 0; padding: 10px 16px 10px 36px; font-size: 15px; line-height: 1.45; }
-  ol.brief li { padding: 3px 0; }
-  ol.brief a { color: #122b39; text-decoration: none; }
-  article { background: #fff; border: 1px solid #dcdde3; border-left: 4px solid #36b7b4; padding: 12px 16px; margin: 0 0 10px; }
+  table.brief { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #dcdde3; font-size: 15px; line-height: 1.45; }
+  table.brief td { padding: 9px 0; border-top: 1px solid #eeeef1; vertical-align: top; }
+  table.brief tr.group td { padding: 7px 16px 5px; background: #f8f8fa; border-top: 1px solid #dcdde3; font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: .06em; color: #676a86; }
+  table.brief tr:first-child td { border-top: none; }
+  table.brief td.rank { width: 28px; padding-left: 16px; padding-right: 10px; color: #676a86; text-align: right; }
+  table.brief td.topic { width: 112px; padding-top: 10px; padding-right: 10px; }
+  table.brief td.gist { padding-right: 16px; }
+  table.brief .tag { margin: 0; }
+  table.brief a { color: #122b39; text-decoration: none; }
+  table.brief a:hover { text-decoration: underline; }
+  article { background: #fff; border: 1px solid #dcdde3; border-left: 4px solid #36b7b4; padding: 14px 18px; margin: 0 0 18px; }
   article.priority { border-left-color: #eb5c2e; }
   .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-  .head .tags { flex: none; padding-top: 2px; }
+  .head .tags { flex: none; display: flex; }
+  article .head .tags { margin: -4px -8px 0 0; }  /* in the card's top right corner, 10px from each edge */
   h3 { font-family: Spectral, Georgia, serif; font-size: 18px; font-weight: 600; line-height: 1.3; margin: 0 0 4px; }
   .rank { color: #676a86; font-weight: 400; }
   .tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 0 6px; border-radius: 3px; margin-left: 4px; background: #eb5c2e; color: #fff; white-space: nowrap; }
   .tag.quiet { background: #eeeef1; color: #676a86; }
-  p.summary { font-size: 15px; line-height: 1.5; margin: 0 0 8px; }
-  ul.items { margin: 0; padding-left: 16px; font-size: 13px; line-height: 1.45; color: #676a86; }
+  .tag.data { background: #dff3f2; color: #1d6b69; }
+  p.summary { font-size: 15px; line-height: 1.5; margin: 0 0 14px; }
+  ul.items { margin: 0; padding-left: 16px; font-size: 13px; line-height: 1.45; color: #676a86; font-style: italic; }
   ul.items a { color: #122b39; }
+  ul.data { background: #fff; border: 1px solid #dcdde3; margin: 0; padding: 4px 16px; list-style: none; font-size: 15px; line-height: 1.45; }
+  ul.data li { padding: 10px 0; border-top: 1px solid #eeeef1; }
+  ul.data li:first-child { border-top: none; }
+  ul.data a { color: #122b39; font-weight: 500; }
+  ul.data .when { color: #676a86; font-size: 13px; }
+  ul.data p { margin: 4px 0 0; }
+  p.group { font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: .06em; color: #676a86; margin: 0 0 8px; }
+  article + p.group { margin-top: 26px; }
   footer { color: #676a86; font-size: 13px; line-height: 1.5; margin-top: 20px; }
 </style>
 </head>
@@ -44,28 +62,59 @@
 <p class="meta">{{ uk_time(run.made_at) }} · from {{ "{:,}".format(run.items_sent) }} news items first seen since {{ uk_time(run.since) }}, UK time</p>
 {% if run.stories %}
 <h2>In brief</h2>
-<ol class="brief">
-{% for story in run.stories %}
-  <li><a href="#story-{{ story.rank }}">{{ story.gist }}</a>{{ tags_for(story) }}</li>
+{#- A table rather than a list, so the digest email can reuse it: Outlook lays out tables reliably.
+    The stories come in groups, each story's tags in a column of their own, before its gist. The
+    day's headline figures end it, each named by its headline release's tag. -#}
+<table class="brief" role="presentation">
+{% for name, group in news.groups %}
+  <tr class="group"><td colspan="3">{{ name }}</td></tr>
+{% for shown in group %}
+  <tr><td class="rank">{{ shown.number }}.</td><td class="topic">{{ tags_for(shown) }}</td><td class="gist"><a href="#story-{{ shown.story.rank }}">{{ shown.story.gist }}</a></td></tr>
 {% endfor %}
-</ol>
+{% endfor %}
+{% if news.figures %}
+  <tr class="group"><td colspan="3">New data</td></tr>
+{% for tag, shown in news.figures %}
+  <tr><td class="rank"></td><td class="topic"><span class="tag data">{{ tag }}</span></td><td class="gist"><a href="{{ shown.release.link }}">{{ shown.line }}</a></td></tr>
+{% endfor %}
+{% endif %}
+</table>
 <h2>In detail</h2>
-{% for story in run.stories %}
+{% for name, group in news.groups %}
+<p class="group">{{ name }}</p>
+{% for shown in group %}
+{% set story = shown.story %}
 <article id="story-{{ story.rank }}"{% if story.priority_topic %} class="priority"{% endif %}>
   <div class="head">
-    <h3><span class="rank">{{ story.rank }}.</span> {{ story.headline }}</h3>
-    <div class="tags">{{ tags_for(story) }}</div>
+    <h3><span class="rank">{{ shown.number }}.</span> {{ story.headline }}</h3>
+    <div class="tags">{{ tags_for(shown) }}</div>
   </div>
   <p class="summary">{{ story.summary }}</p>
   <ul class="items">
-  {% for item in news_items[story.rank] %}
+  {% for release in shown.bulletins %}
+    <li>ONS, {{ uk_day(release.published) }}: <a href="{{ release.link }}">{{ release.title }}</a></li>
+  {% endfor %}
+  {% for item in shown.news_items %}
     <li>{{ publishers(item) }}, {{ uk_day(item.published) }}: <a href="{{ item.link }}">{{ item.headline }}</a></li>
   {% endfor %}
   </ul>
 </article>
 {% endfor %}
+{% endfor %}
 {% else %}
 <p>No stories: {{ "no news items to send" if run.items_sent == 0 else "Claude returned none worth keeping" }}.</p>
+{% endif %}
+{% if run.releases %}
+<h2>Data releases</h2>
+<ul class="data">
+{% for shown in run.releases %}
+  <li>
+    <div class="head"><a href="{{ shown.release.link }}">{{ shown.release.title }}</a>{% if shown.notable %}<span class="tags"><span class="tag quiet">Notable</span></span>{% endif %}</div>
+    <span class="when">{{ uk_time(shown.release.published) }}</span>
+    {% if shown.line %}<p>{{ shown.line }}</p>{% endif %}
+  </li>
+{% endfor %}
+</ul>
 {% endif %}
 <footer>
   {{ "{:,}".format(run.items_sent) }} news items sent to {{ model_name }} on Bedrock in London ({{ run.model }}).

@@ -1,0 +1,38 @@
+{
+ "date_changes": [],
+ "description": {
+  "cancellation_notice": [],
+  "cancelled": false,
+  "finalised": true,
+  "migration_link": "",
+  "national_statistic": true,
+  "next_release": "20 January 2027",
+  "provisional_date": "",
+  "published": true,
+  "release_date": "2026-12-16T07:00:00.000Z",
+  "summary": "<p>Price indices percentage changes and weights for the different measures of consumer price inflation. These are accredited official statistics.</p>\n\n<p>Detailed lower level indices, price quote data, and further microdata outputs supporting CPI, CPIH and RPI statistics. These supporting data are not accredited official statistics, but publication alongside our headline measures of inflation provides greater transparency and enables more detailed analysis of consumer price movements.</p>",
+  "survey": "",
+  "title": "Consumer price inflation, UK: November 2026",
+  "welsh_statistic": false
+ },
+ "links": [],
+ "markdown": [],
+ "related_datasets": [
+  {
+   "summary": "This dataset provides researchers with access to the detailed underlying data used in the production of consumer prices indices. The figures are provided for research purposes only, are not accredited official statistics, and users should exercise caution when drawing conclusions from their use.\n\nFrom March 2026, the existing price quote data will be updated to exclude individual price quote information for COICOP Divisions 1 and 2. This change reflects that we are no longer able to release individual price quotes where scanner data have been integrated with locally collected data. There will be no changes to the availability of data in the monthly consumption segment indices dataset.\n\nIn addition, new regional consumption segment indices, weights, and counts of manually collected indicator marker codes (such as sales and recoveries) are being published. Additional outputs are also planned for release from summer 2026 and further details can be found in the Related links section of this page.\n\nThese changes aim to provide data continuity whilst maintaining confidentiality across our microdata release.",
+   "title": "Consumer price inflation consumption segment indices and price quotes",
+   "uri": "/economy/inflationandpriceindices/datasets/consumerpriceindicescpiandretailpricesindexrpiitemindicesandpricequotes"
+  }
+ ],
+ "related_api_datasets": [],
+ "related_documents": [
+  {
+   "summary": "Price indices, percentage changes, and weights for the different measures of consumer price inflation.",
+   "title": "Consumer price inflation, UK: November 2026",
+   "uri": "/economy/inflationandpriceindices/bulletins/consumerpriceinflation/november2026"
+  }
+ ],
+ "related_methodology": [],
+ "related_methodology_article": [],
+ "uri": "/releases/consumerpriceinflationuknovember2026"
+}

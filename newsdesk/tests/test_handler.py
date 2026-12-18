@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from conftest import eco_web
-from fakes import FakeS3, FakeSES, FakeSSM
+from fakes import FakeClaude, FakeS3, FakeSES, FakeSSM, replying, story
 from newsdesk.handler import Config, run
 from newsdesk.mail import MailConfig
 
@@ -19,8 +19,9 @@ def aws(tmp_path):
     s3, ses, ssm = FakeS3(), FakeSES(), FakeSSM(PARAMETERS)
     config = Config(BUCKET, MailConfig("ECO Newsdesk <digest@newsdesk.example.com>", *PARAMETERS), tmp_path / "newsdesk.db")
 
-    def invoke(kind, html, now=TUESDAY):
-        return run(kind, s3, ses, ssm, eco_web(html), now, config)
+    def invoke(kind, html, now=TUESDAY, claude=None):
+        invoke.claude = claude or FakeClaude()
+        return run(kind, s3, ses, ssm, eco_web(html), now, config, invoke.claude)
 
     invoke.s3, invoke.ses = s3, ses
     return invoke
@@ -60,6 +61,7 @@ def test_a_digest_run_sends_the_digest_to_the_recipients_in_ssm(aws, homepage_ht
 def test_no_digest_is_sent_on_a_bank_holiday(aws, homepage_html, capsys):
     summary = aws("digest", homepage_html(), now=datetime(2026, 12, 28, 7, 30, tzinfo=UTC))
     assert aws.ses.sent == [] and summary["digest"] is None
+    assert aws.claude.requests == []  # nor any news
     assert metrics(capsys)[0]["CollectSucceeded"] == 1  # the collect still ran
 
 
@@ -85,3 +87,29 @@ def test_an_empty_news_source_is_counted_in_the_metrics(aws, homepage_html, caps
     monkeypatch.setattr("test_handler.eco_web", web_with_a_dead_feed)
     aws("collect", homepage_html())
     assert metrics(capsys)[0]["EmptyNewsSources"] == 1
+
+
+def test_a_digest_run_sends_the_news_with_the_digest(aws, homepage_html, capsys):
+    # n1 is the earliest news item the collect stored.
+    claude = FakeClaude(replying(story("Gilt yields rise", "n1", gist="Gilt yields rise as borrowing overshoots")))
+    summary = aws("digest", homepage_html(), claude=claude)
+    [email] = aws.ses.sent
+    assert "Gilt yields rise as borrowing overshoots" in email["Content"]["Simple"]["Body"]["Html"]["Data"]
+    assert "Gilt yields rise as borrowing overshoots" in email["Content"]["Simple"]["Body"]["Text"]["Data"]
+    # Each digest logs what its news cost.
+    assert summary["stories"] == {"stories": 1, "news_items": summary["stories"]["news_items"],
+                                  "input_tokens": 12_000, "output_tokens": 3_000, "cost_usd": 0.1188}
+    assert summary["stories"]["news_items"] > 0
+
+
+def test_the_digest_still_goes_out_when_the_news_fails(aws, homepage_html, caplog):
+    summary = aws("digest", homepage_html(), claude=FakeClaude(stop_reason="refusal"))
+    [email] = aws.ses.sent
+    assert "The news couldn't be summarised today" in email["Content"]["Simple"]["Body"]["Html"]["Data"]
+    assert summary["digest"] and "failed" in summary["stories"]
+    assert "the digest goes out without the news" in caplog.text
+
+
+def test_a_collect_run_doesnt_ask_claude(aws, homepage_html):
+    summary = aws("collect", homepage_html())
+    assert aws.claude.requests == [] and summary["stories"] is None

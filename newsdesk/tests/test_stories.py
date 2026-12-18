@@ -5,9 +5,11 @@ import re
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from bs4 import BeautifulSoup
 
-from fakes import FakeClaude
+from fakes import FakeClaude, news_text, replying, sent, sent_releases, story
 from newsdesk.news import NewsItem
+from newsdesk.ons import DataRelease, HeadlineRelease
 from newsdesk.stories import (
     BEDROCK_MODEL,
     ECONOMICS_STORIES,
@@ -61,29 +63,6 @@ def store():
     store.close()
 
 
-def news_text(request) -> str:
-    return request["messages"][0]["content"]
-
-
-def sent(request) -> dict[str, str]:
-    """The news items in a request to Claude: headline -> the id Claude refers to it by."""
-    return {m["headline"]: m["id"] for m in re.finditer(r"^(?P<id>n\d+) · .*\n(?P<headline>.+)$", news_text(request), re.M)}
-
-
-def story(headline, *items, economic=True, topic="none", opinion=False, summary="What happened, and why it matters.",
-          gist="The point, in one line."):
-    return {"headline": headline, "gist": gist, "summary": summary, "news_items": list(items),
-            "economic_angle": economic, "opinion": opinion, "priority_topic": topic}
-
-
-def replying(*stories):
-    """A reply naming news items by headline; the stand-in swaps in the ids the request used."""
-    def reply(request):
-        ids = sent(request)
-        return {"stories": [{**s, "news_items": [ids.get(h, h) for h in s["news_items"]]} for s in stories]}
-    return reply
-
-
 # Which news items are sent
 
 
@@ -133,6 +112,66 @@ def test_no_news_means_no_call_to_claude(store):
     assert run.items_sent == 0 and run.stories == ()
 
 
+# Which data releases are sent
+
+ONS = "https://www.ons.gov.uk"
+FINANCES = DataRelease(
+    "/releases/publicsectorfinancesuknovember2026", "Public sector finances, UK: November 2026",
+    "How much the public sector borrowed and owes.", at(15, 7), "Public sector finances, UK",
+    f"{ONS}/economy/governmentpublicsectorandtaxes/publicsectorfinance/bulletins/publicsectorfinances/november2026",
+    ("Public sector net borrowing was £17.4 billion in November 2026.", "Debt was 95.1% of GDP."))
+LEED = DataRelease(
+    "/releases/insightsonuklabourmarketdynamismfromlinkedemployeremployeedata2014to2026",
+    "New insights on labour market dynamics from UK Linked Employer-Employee Data (LEED)",
+    "New measures of job hires, separations and job-to-job flows from LEED.", at(14, 9, 30), None,
+    f"{ONS}/employmentandlabourmarket/peopleinwork/employmentandemployeetypes/articles/newinsightsonlabourmarketdynamics/2026", ())
+LIFE = DataRelease(
+    "/releases/lifeexpectancyforlocalareasoftheuk", "Life expectancy for local areas of the UK: between 2001 to 2003 and 2023 to 2025",
+    "Subnational trends in period life expectancy.", at(14, 9, 30), None, f"{ONS}/releases/lifeexpectancyforlocalareasoftheuk", ())
+DEATHS = DataRelease(
+    "/releases/deathsregisteredweekly", "Deaths registered weekly in England and Wales, provisional: week ending 4 December 2026",
+    "Provisional counts of deaths registered each week.", at(14, 9, 30), None, f"{ONS}/releases/deathsregisteredweekly", ())
+RENTS = DataRelease(
+    "/releases/privaterentandhousepricesukdecember2026", "Private rent and house prices, UK: December 2026",
+    "Price indices for private rents and house prices.", at(14, 9, 30), None, f"{ONS}/releases/privaterentandhousepricesukdecember2026", ())
+RELEASES = (LEED, LIFE, DEATHS, RENTS, FINANCES)
+
+
+def releases_read(*releases):
+    """Stands in for reading the ONS calendar: records the window it was asked for."""
+    def read(since, now):
+        read.windows.append((since, now))
+        return releases
+    read.windows = []
+    return read
+
+
+def test_sends_the_data_releases_published_in_the_same_window(store):
+    claude, read = FakeClaude(), releases_read(FINANCES, LEED)
+    make_stories(store, claude, NOW, TOPICS, releases=read)
+    assert read.windows == [(LAST_DIGEST, NOW)]
+    assert set(sent_releases(claude.requests[0])) == {FINANCES.title, LEED.title}
+    assert set(sent(claude.requests[0])) == {GILTS.headline, BORROWING.headline, FOOTBALL.headline, MAYORS.headline}
+
+
+def test_a_headline_release_carries_its_main_points_and_another_its_calendar_summary(store):
+    claude = FakeClaude()
+    make_stories(store, claude, NOW, TOPICS, releases=releases_read(FINANCES, LEED))
+    text = news_text(claude.requests[0])
+    finances = re.search(rf"^d\d+ · (.*)\n{re.escape(FINANCES.title)}\n((?:- .*\n)+)", text, re.M)
+    assert finances.group(1) == "headline release · Tue 15 Dec 07:00"
+    assert finances.group(2).splitlines() == [f"- {point}" for point in FINANCES.main_points]
+    leed = re.search(rf"^d\d+ · (.*)\n{re.escape(LEED.title)}\n(.*)$", text, re.M)
+    assert leed.group(1) == "other release · Mon 14 Dec 09:30"
+    assert leed.group(2) == LEED.summary
+
+
+def test_data_releases_alone_still_go_to_claude_for_their_figures(store):
+    claude = FakeClaude()
+    run = make_stories(store, claude, NOW, TOPICS, since=at(14, 19), releases=releases_read(FINANCES))
+    assert len(claude.requests) == 1 and run.items_sent == 0
+
+
 # What Claude is asked
 
 
@@ -146,8 +185,8 @@ def test_asks_opus_in_london_for_a_reply_in_a_fixed_shape(store):
     story_schema = schema["properties"]["stories"]["items"]
     assert story_schema["properties"]["priority_topic"]["enum"] == [
         "Debt and government bond markets", "English devolution", "none"]
-    assert set(story_schema["required"]) == {"headline", "gist", "summary", "news_items", "economic_angle", "opinion",
-                                             "priority_topic"}
+    assert set(story_schema["required"]) == {"headline", "gist", "summary", "news_items", "data_releases",
+                                             "economic_angle", "opinion", "priority_topic"}
     assert "temperature" not in request
 
 
@@ -160,6 +199,25 @@ def test_the_brief_describes_every_priority_topic_with_its_examples(store):
         assert all(example in system for example in topic.examples)
     assert "British English" in system
     assert "BoE" in system  # widely known abbreviations keep headlines and gists short
+
+
+def test_asks_for_the_data_releases_in_the_reply(store):
+    claude = FakeClaude()
+    make_stories(store, claude, NOW, TOPICS, releases=releases_read(FINANCES))
+    schema = claude.requests[0]["output_config"]["format"]["schema"]
+    assert set(schema["required"]) == {"stories", "headline_releases", "notable_releases"}
+    assert "data_releases" in schema["properties"]["stories"]["items"]["required"]
+    assert set(schema["properties"]["headline_releases"]["items"]["required"]) == {"id", "figures"}
+    assert set(schema["properties"]["notable_releases"]["items"]["required"]) == {"id", "why"}
+
+
+def test_the_brief_explains_how_to_handle_the_data_releases(store):
+    claude = FakeClaude()
+    make_stories(store, claude, NOW, TOPICS, releases=releases_read(FINANCES))
+    system = claude.requests[0]["system"]
+    assert "headline release" in system and "main points" in system
+    assert "at most 3" in system  # notable releases: the code enforces it too
+    assert "regional or local" in system and "new or long-awaited" in system
 
 
 # How the reply is checked and selected
@@ -180,6 +238,42 @@ def test_the_reply_becomes_ranked_stories_linked_to_their_news_items(store):
     assert set(first.links) == {GILTS.link, BORROWING.link}
     assert first.priority_topic == "Debt and government bond markets" and first.economic_angle
     assert (second.rank, second.links, second.priority_topic) == (2, (MAYORS.link,), "English devolution")
+
+
+def test_stories_cite_the_data_releases_they_draw_on(store):
+    claude = FakeClaude(replying(story("Borrowing overshoots", BORROWING.headline, releases=(FINANCES.title, "d99"))))
+    (only,) = make_stories(store, claude, NOW, TOPICS, releases=releases_read(*RELEASES)).stories
+    assert only.releases == (FINANCES.uri,)
+
+
+def test_every_headline_release_is_kept_with_its_line_of_figures(store):
+    second_release = DataRelease("/releases/retailsalesgreatbritainnovember2026", "Retail sales, Great Britain: November 2026",
+                                 "Sales volumes.", at(15, 7), "Retail sales, Great Britain", f"{ONS}/retail", ("Volumes fell 0.4%.",))
+    claude = FakeClaude(replying(figures={FINANCES.title: "Borrowing £17.4bn in November; debt 95.1% of GDP"}))
+    run = make_stories(store, claude, NOW, TOPICS, releases=releases_read(FINANCES, LEED, second_release))
+    # Claude left out the retail sales line: the release is still shown, without one.
+    assert [(shown.release, shown.notable, shown.line) for shown in run.releases] == [
+        (FINANCES, False, "Borrowing £17.4bn in November; debt 95.1% of GDP"),
+        (second_release, False, None),
+    ]
+
+
+def test_up_to_3_notable_releases_are_kept_in_claudes_order(store):
+    claude = FakeClaude(replying(notable=[
+        (LEED.title, "First release of hires and job moves from payroll data"),
+        (FINANCES.title, "A headline release is never a notable one"),
+        ("d99", "Not a release that was sent"),
+        (LIFE.title, "Life expectancy by local area"),
+        (LEED.title, "Named twice"),
+        (RENTS.title, "Rents by region"),
+        (DEATHS.title, "One too many"),
+    ]))
+    run = make_stories(store, claude, NOW, TOPICS, releases=releases_read(*RELEASES))
+    assert [(shown.release, shown.line) for shown in run.releases if shown.notable] == [
+        (LEED, "First release of hires and job moves from payroll data"),
+        (LIFE, "Life expectancy by local area"),
+        (RENTS, "Rents by region"),
+    ]
 
 
 def test_no_priority_topic_is_recorded_as_none(store):
@@ -255,6 +349,16 @@ def test_the_run_is_stored_with_its_tokens_and_estimated_cost(store):
     assert store.latest_stories() == run
 
 
+def test_the_run_is_stored_with_its_data_releases(store):
+    claude = FakeClaude(replying(
+        story("Borrowing overshoots", BORROWING.headline, releases=(FINANCES.title,)),
+        figures={FINANCES.title: "Borrowing £17.4bn in November"}, notable=[(LEED.title, "New payroll measures")],
+    ))
+    run = make_stories(store, claude, NOW, TOPICS, releases=releases_read(*RELEASES))
+    assert store.latest_stories() == run
+    assert run.stories[0].releases == (FINANCES.uri,) and len(run.releases) == 2
+
+
 # The priority topics and the dry-run page
 
 
@@ -265,6 +369,8 @@ def test_the_priority_topics_ship_with_the_package():
     assert all(t.description and len(t.examples) >= 3 for t in topics)
     assert all(len(t.tag) <= 16 for t in topics)
     assert "Official statistics and data quality" in {t.name for t in topics}
+    (rates,) = [t for t in topics if t.tag == "Debt and rates"]  # Josh, 18 Dec: Bank Rate decisions join the debt topic
+    assert "Bank Rate" in rates.description
 
 
 def test_the_dry_run_page_shows_each_story_in_brief_then_in_detail_with_tokens_and_cost(store):
@@ -310,3 +416,89 @@ def test_the_page_ends_with_the_tokens_and_cost(store):
     claude = FakeClaude(replying(story("Borrowing overshoots", BORROWING.headline)))
     page = render_stories(make_stories(store, claude, NOW, TOPICS), store, TOPICS)
     assert "12,000" in page and "3,000" in page and "$0.12" in page
+
+
+def test_a_story_lists_the_bulletins_it_draws_on_before_its_news_items(store):
+    claude = FakeClaude(replying(story("Borrowing overshoots", BORROWING.headline, releases=(FINANCES.title,))))
+    page = render_stories(make_stories(store, claude, NOW, TOPICS, releases=releases_read(*RELEASES)), store, TOPICS)
+    bulletin = f'ONS, 15 Dec: <a href="{FINANCES.link}">{FINANCES.title}</a>'
+    news = f'BBC, 14 Dec: <a href="{BORROWING.link}">{BORROWING.headline}</a>'
+    assert bulletin in page and page.index(bulletin) < page.index(news)
+
+
+def test_the_page_ends_its_stories_with_the_data_releases_headline_first(store):
+    claude = FakeClaude(replying(
+        story("Borrowing overshoots", BORROWING.headline),
+        figures={FINANCES.title: "Borrowing £17.4bn in November; debt 95.1% of GDP"},
+        notable=[(LEED.title, "First payroll-based measures of hires and job moves")],
+    ))
+    page = render_stories(make_stories(store, claude, NOW, TOPICS, releases=releases_read(*RELEASES)), store, TOPICS)
+    data = page.split("Data releases")[1]
+    finances, leed = data.index(f'<a href="{FINANCES.link}">'), data.index(f'<a href="{LEED.link}">')
+    assert finances < leed
+    assert "Borrowing £17.4bn in November; debt 95.1% of GDP" in data
+    assert "First payroll-based measures of hires and job moves" in data
+    assert LIFE.title not in page  # sent, but not picked
+    assert page.index("Borrowing overshoots") < page.index("Data releases") < page.index("news items sent to")
+
+
+def test_without_data_releases_the_page_has_no_data_section(store):
+    claude = FakeClaude(replying(story("Borrowing overshoots", BORROWING.headline)))
+    page = render_stories(make_stories(store, claude, NOW, TOPICS), store, TOPICS)
+    assert "Data releases" not in page
+
+
+def brief_rows(page: str) -> list[list[str]]:
+    """The In brief list, row by row: each cell's text."""
+    brief = BeautifulSoup(page, "html.parser").find("table", class_="brief")
+    return [[cell.get_text(" ", strip=True) for cell in row.find_all("td")] for row in brief.find_all("tr")]
+
+
+def test_in_brief_lists_the_priority_topic_stories_first_then_the_economics_news(store):
+    # Each story's tags sit in a column of their own, before its gist. The numbers follow the groups.
+    claude = FakeClaude(replying(
+        story("Football takeover approved", FOOTBALL.headline, gist="Takeover approved"),
+        story("Borrowing overshoots", BORROWING.headline, topic="Debt and government bond markets", gist="Borrowing overshoots"),
+    ))
+    page = render_stories(make_stories(store, claude, NOW, TOPICS), store, TOPICS)
+    assert brief_rows(page) == [
+        ["Priority topics"], ["1.", "Debt", "Borrowing overshoots"],
+        ["Economics news"], ["2.", "", "Takeover approved"],
+    ]
+
+
+def test_in_detail_the_stories_follow_the_same_groups_and_numbers(store):
+    claude = FakeClaude(replying(
+        story("Football takeover approved", FOOTBALL.headline),
+        story("Borrowing overshoots", BORROWING.headline, topic="Debt and government bond markets"),
+    ))
+    page = render_stories(make_stories(store, claude, NOW, TOPICS), store, TOPICS)
+    detail = BeautifulSoup(page.split("In detail")[1], "html.parser")
+    shown = [element.get_text(" ", strip=True) for element in detail.select("p.group, h3")]
+    assert shown == ["Priority topics", "1. Borrowing overshoots", "Economics news", "2. Football takeover approved"]
+
+
+def test_a_group_without_stories_is_left_out(store):
+    claude = FakeClaude(replying(story("Football takeover approved", FOOTBALL.headline, gist="Takeover approved")))
+    page = render_stories(make_stories(store, claude, NOW, TOPICS), store, TOPICS)
+    assert brief_rows(page) == [["Economics news"], ["1.", "", "Takeover approved"]]
+    assert "Priority topics" not in page
+
+
+def test_in_brief_ends_with_the_headline_figures_each_named_by_its_tag(store):
+    retail = DataRelease("/releases/retailsalesgreatbritainnovember2026", "Retail sales, Great Britain: November 2026",
+                         "Sales volumes.", at(15, 7), "Retail sales, Great Britain", f"{ONS}/retail", ("Volumes fell 0.4%.",))
+    claude = FakeClaude(replying(
+        story("Borrowing overshoots", BORROWING.headline, gist="Borrowing overshoots"),
+        figures={FINANCES.title: "Borrowing £17.4bn in November; debt 95.1% of GDP"},  # none for retail sales
+        notable=[(LEED.title, "First payroll-based measures of hires and job moves")],
+    ))
+    headlines = (HeadlineRelease("Public sector finances, UK", "Public finances"), HeadlineRelease("Retail sales, Great Britain", "Retail sales"))
+    run = make_stories(store, claude, NOW, TOPICS, releases=releases_read(*RELEASES, retail))
+    page = render_stories(run, store, TOPICS, headlines)
+    assert brief_rows(page) == [
+        ["Economics news"], ["1.", "", "Borrowing overshoots"],
+        ["New data"], ["", "Public finances", "Borrowing £17.4bn in November; debt 95.1% of GDP"],
+    ]
+    figures = BeautifulSoup(page, "html.parser").find("table", class_="brief").find("a", string=re.compile("£17.4bn"))
+    assert figures["href"] == FINANCES.link

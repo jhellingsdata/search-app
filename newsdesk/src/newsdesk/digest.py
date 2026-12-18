@@ -1,6 +1,9 @@
-"""The daily digest: how fresh the homepage is, a map of its cards, and what's new on ECO.
+"""The daily digest: how fresh the homepage is, a map of its cards, the news and data releases
+since the last digest, and what's new on ECO.
 
-P1 sends the homepage sections only: status, homepage map, New on ECO and the health line.
+The news sections (DECISIONS.md, 18 Dec 2026) come from the stories step: the news in brief,
+then the stories matching a priority topic, the economics news and the data releases. If that
+step fails, the digest still goes out and says so.
 """
 
 from dataclasses import dataclass
@@ -13,6 +16,7 @@ from newsdesk.clock import UK, uk_date
 from newsdesk.news import SOURCE_NAMES
 from newsdesk.status import History, Status, homepage_status
 from newsdesk.store import Store
+from newsdesk.stories import ShownNews, StoriesRun, publishers, shown_news, uk_day
 from newsdesk.workdays import is_working_day
 from newsdesk.wordpress import by_url
 
@@ -27,6 +31,7 @@ SHADES = [
 GREY_CARD = ("#eeeef1", "#676a86")  # cards that aren't articles: background, text (ECO gray)
 FIXED_CARD_NAMES = {"data_hub": "Data Hub", "chart": "Homepage chart", "magazine": "Magazine", "promo": "Promo card"}
 TITLE_LENGTH = 70  # characters, for titles on the homepage map
+NEWS_ITEMS_PER_STORY = 5  # the newest; a big story can draw on 20 or more (the stories page lists them all)
 
 
 @dataclass(frozen=True)
@@ -62,6 +67,8 @@ class Digest:
     tracking_began: datetime
     last_sent: datetime | None
     health: str
+    news: ShownNews | None = None  # the stories since the last digest, when the digest carries the news
+    news_failed: bool = False  # the stories step failed, so today's digest has no news
 
     @property
     def subject(self) -> str:
@@ -83,6 +90,18 @@ class Digest:
         if lead.flagged:
             line += f" The lead article has been at position 1 for {plural(lead.working_days, 'working day')}."
         return line
+
+    @property
+    def contents(self) -> list[tuple[str, int | None]]:
+        """The digest's sections in order, each with how many stories, data releases or articles it holds."""
+        sections: list[tuple[str, int | None]] = [("Status", None), ("Homepage map", None)]
+        if self.news_failed or self.news:
+            sections.append(("News in brief", None))
+        if self.news:
+            sections += [(name, len(group)) for name, group in self.news.groups]
+            sections.append(("Data releases", len(self.news.run.releases)))
+        sections.append(("New on ECO", len(self.new_on_eco)))
+        return sections
 
     @property
     def has_estimates(self) -> bool:
@@ -119,6 +138,11 @@ def shorten(title: str, length: int = TITLE_LENGTH) -> str:
     return title[: length - 1].rsplit(" ", 1)[0].rstrip(",:;–-") + "…"
 
 
+def anchor(section: str) -> str:
+    """A section's id, for links from the digest's contents: "priority-topics"."""
+    return "-".join(section.lower().split())
+
+
 def _shade(working_days: int) -> tuple[str, str]:
     background, ink = SHADES[0][2], SHADES[0][3]
     for start, _, colour, text in SHADES:
@@ -127,7 +151,10 @@ def _shade(working_days: int) -> tuple[str, str]:
     return background, ink
 
 
-def build_digest(store: Store, now: datetime, bank_holidays: set[date]) -> Digest:
+def build_digest(store: Store, now: datetime, bank_holidays: set[date],
+                 stories: StoriesRun | Exception | None = None) -> Digest:
+    """The digest as of `now`. `stories` is the stories step's run, or the error that stopped it;
+    without it, the digest has the homepage sections only."""
     snapshots = store.good_snapshots()
     if not snapshots:
         raise RuntimeError("There's no unflagged homepage snapshot to build the digest from")
@@ -193,7 +220,11 @@ def build_digest(store: Store, now: datetime, bank_holidays: set[date]) -> Diges
     if empty := store.empty_news_sources(now):
         names = [SOURCE_NAMES.get(slug, slug) for slug in empty]
         health += f" Nothing from {' or '.join(names)} for 24 hours."
-    return Digest(uk_date(now), status, cards, new_on_eco, snapshots[0].taken_at, last_sent, health)
+    return Digest(
+        uk_date(now), status, cards, new_on_eco, snapshots[0].taken_at, last_sent, health,
+        news=shown_news(stories, store) if isinstance(stories, StoriesRun) else None,
+        news_failed=isinstance(stories, Exception),
+    )
 
 
 _environment = Environment(
@@ -202,8 +233,8 @@ _environment = Environment(
     trim_blocks=True,
     lstrip_blocks=True,
 )
-_environment.filters.update(short_day=short_day, uk_time=uk_time, plural=plural)
-_environment.globals.update(SHADES=SHADES)
+_environment.filters.update(short_day=short_day, uk_time=uk_time, plural=plural, anchor=anchor)
+_environment.globals.update(SHADES=SHADES, NEWS_ITEMS_PER_STORY=NEWS_ITEMS_PER_STORY, publishers=publishers, uk_day=uk_day)
 
 
 def render_html(digest: Digest) -> str:

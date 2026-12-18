@@ -5,7 +5,8 @@
 # Each topic has a name, a short tag for the digest, a one-line description, and example headlines
 # of the kind it should catch. The examples show Claude what counts; they aren't keywords to match
 # word for word.
-# Reviewed by Josh on 14 Dec 2026, who added the last two topics. Each story matches at most one.
+# Reviewed by Josh on 14 Dec 2026, who added the last two topics. On 18 Dec, interest rates joined
+# the debt topic. Each story matches at most one.
 
 - name: Prices and price measurement
   tag: Prices
@@ -18,7 +19,7 @@
     - Factory gate prices fall for a third month
     - Supermarket price data points to grocery inflation easing
     - Shrinkflation leaves shoppers paying more for less
-    - Bank of England warns services inflation is proving sticky
+    - Services inflation proves sticky as wages keep rising
 
 - name: English devolution and Mayoral Strategic Authorities
   tag: Devolution
@@ -47,12 +48,16 @@
     - Barnett formula funding for the devolved governments under review
     - Investment zone in South Wales promises thousands of jobs
 
-- name: Debt and government bond markets
-  tag: Debt
+- name: Debt, interest rates and government bond markets
+  tag: Debt and rates
   description: >-
-    Government borrowing and how it is financed: public debt and the fiscal rules, the cost of
-    debt interest, gilt yields and the gilt market, and the Bank of England's sales of the bonds it
-    holds. Includes big moves in other countries' government bond markets that affect the UK.
+    The cost of borrowing, for the government and for everyone else. Government borrowing and how
+    it is financed: public debt and the fiscal rules, the cost of debt interest, gilt yields and
+    the gilt market, and the Bank of England's sales of the bonds it holds. Interest rates: the
+    Bank of England's Bank Rate decisions, the votes and speeches of its Monetary Policy Committee,
+    and what markets expect rates to do next. Includes big moves in other countries' government
+    bond markets that affect the UK. The inflation figures themselves belong to "Prices and price
+    measurement".
   examples:
     - Gilt yields climb to their highest level since 1998
     - Government borrowing overshoots forecasts in November
@@ -60,6 +65,9 @@
     - Bank of England slows the pace of its gilt sales
     - Rising borrowing costs wipe out the chancellor's headroom against the fiscal rules
     - Global bond sell-off spreads as investors worry about US debt
+    - Bank of England cuts interest rates to 3.75% in a split vote
+    - Two MPC members vote to raise rates as inflation stays high
+    - Markets bet on two more rate cuts next year
 
 - name: Official statistics and data quality
   tag: Official data

@@ -1,12 +1,12 @@
 # Newsdesk P2: news and re-post ideas
 
-**Status:** in progress. Steps 1–4 are done, and the feed polling (8 feeds) is deployed. Step 5 is next. The backend part of step 10 is done, and the search API's redeploy is waiting.
+**Status:** in progress. Steps 1–4 are done, and the feed polling (8 feeds) is deployed. Steps 5 and 12 are built and waiting on Josh's review of the 18 Dec dry run. Step 8 (the news in the digest) is done, and step 9's deploy is next. The backend part of step 10 is done, and the search API's redeploy is waiting.
 **Decisions:** `DECISIONS.md`, especially round 2 (23 Nov 2026) and 14 Dec 2026
 **Builds on:** [newsdesk-p1.md](newsdesk-p1.md). **Later phases:** [newsdesk-roadmap.md](newsdesk-roadmap.md)
 
 ## Goal
 
-The digest gains re-post ideas, Growth Lab priorities and a summary of the economics news. The news is polled on every collect run, so history builds up before the summariser needs it. The search app's catalogue updates itself twice a week, and every part of the repo can embed text through OpenRouter.
+The digest gains re-post ideas, the priority topics, a summary of the economics news and links to the latest headline and notable data releases. The news is polled on every collect run, so history builds up before the summariser needs it. The search app's catalogue updates itself twice a week, and every part of the repo can embed text through OpenRouter.
 
 ## Done when
 
@@ -18,7 +18,7 @@ The digest gains re-post ideas, Growth Lab priorities and a summary of the econo
 
 ## Steps
 
-Each step ends on its completion criterion. Steps 2–9 run in order. Steps 10 and 11 don't depend on them, so another agent can take them in a separate worktree.
+Each step ends on its completion criterion. The order is steps 2–5 and 12, then 8 and 9, which put the news in the digest, then 6, 7 and 13, which add the re-post ideas. Josh moved the news first on 18 Dec, so colleagues can trial it (`DECISIONS.md`). Steps 10 and 11 don't depend on them, so another agent can take them in a separate worktree.
 
 - [x] **1. [Josh] Do the setup.** Done 14 Dec.
   1. Attach the Bedrock policy: `aws iam put-user-policy --user-name <your IAM user> --policy-name newsdesk-bedrock --policy-document file://newsdesk/local/newsdesk-bedrock-policy.json`. It lets your user call Claude Opus 5.5 in London, check model access, and enable the model on its first call.
@@ -91,28 +91,32 @@ Each step ends on its completion criterion. Steps 2–9 run in order. Steps 10 a
 
   *Done when* Josh has approved the ideas in dry runs on 3 days of real news.
 
-- [ ] **8. Add the new sections to the digest.**
-  - Sections, in the order `DECISIONS.md` gives:
+- [x] **8. Add the news to the digest.** Done 18 Dec, before steps 6 and 7 (`DECISIONS.md`, 18 Dec). Josh approved the dry-run digest, asking for more space between sections and a list of the sections at the top.
+  - Sections, in the order `DECISIONS.md` gives, with the re-post ideas left for step 13:
     1. status
-    2. re-post ideas
-    3. homepage map
-    4. Growth Lab priorities
+    2. homepage map
+    3. news in brief: Priority topics, Economics news, then New data
+    4. priority topics
     5. economics news
-    6. New on ECO
-    7. health line
+    6. data releases: those out since the last digest (step 12)
+    7. New on ECO
+    8. health line
 
-    Key dates come in P3.
-  - The subject line adds the number of ideas, e.g. "ECO digest Tue 5 Jan: homepage stale (3 days), 5 re-post ideas".
-  - When the Pinecone index is behind WordPress, the digest says so.
+    The data releases due in the next 7 days come in P3.
+  - A digest run groups the news into stories with Claude before building the digest. If that fails, the digest still goes out and says so.
+  - The email's cards are tables, as Outlook ignores the stories page's flexbox. Each story lists its 5 newest news items, then how many more.
+  - The fonts follow `DECISIONS.md` (14 Dec): Roboto from Google Fonts, and Circular Std only where it's installed.
+  - `uv run newsdesk digest --deployed --dry-run` builds the digest from a copy of the deployed database, without sending it.
 
   *Done when* Josh has approved a dry-run digest built from live data.
 
-- [ ] **9. Deploy the new digest.**
-  - Give the function's role permission to call `anthropic.claude-opus-5-5` in eu-west-2 and to read the three keys.
-  - Raise the timeout to suit two Claude calls; measure first, then allow plenty of headroom.
+- [ ] **9. Deploy the news in the digest.** The template changes are made; the deploy waits on Josh.
+  - Give the function's role permission to call `anthropic.claude-opus-5-5` in eu-west-2.
+  - Raise the timeout from 120 to 600 seconds. On 18 Dec the stories took 80–90 seconds, and the client allows two tries of 240 seconds each.
   - Log each digest's token use and cost.
+  - Deploy with `./package.sh && sam deploy`: Josh, or an agent when Josh asks. Then watch the first digest's run in the logs.
 
-  *Done when* every point under **Done when** that concerns the digest holds.
+  *Done when* the deployed digest has carried the news on 3 consecutive working days, and Josh has judged it worth reading on each.
 
 - [ ] **10. Embed through OpenRouter.** The backend part was done 14 Dec. Still to do: the Newsdesk's client (with step 6), and the search API's environment and redeploy (Josh). Josh's decision of 14 Dec: OpenRouter by default, OpenAI kept as a fallback.
   - One way to embed for the Newsdesk, and one for `backend/` (the search API and `update_articles.py`). Each uses OpenRouter (`openai/text-embedding-3-small`) when an OpenRouter key is set, and OpenAI otherwise.
@@ -130,6 +134,32 @@ Each step ends on its completion criterion. Steps 2–9 run in order. Steps 10 a
   - The Elastic Beanstalk restart stays manual.
 
   *Done when* a scheduled run has updated the catalogue and committed the result, and a failing `check` has been seen to stop the run.
+
+- [ ] **12. Add the ONS data releases.** Added 16 Dec (`DECISIONS.md`). It builds on step 5 and must be done before step 8.
+  - On each digest, read the ONS release calendar API for the data releases published since the last digest. Leave out time series releases and cancelled ones.
+  - Mark the headline releases by series name, the part of the title before the last colon, ignoring case and punctuation. The ONS varies the name slightly, e.g. "UK Labour Market" and "UK Labour market", or "Retail sales, Great Britain" and "Retail Sales; Great Britain". Keep the list in a YAML file in the package, naming the bulletin to link where a release has several.
+  - Take each release's bulletin link from its release page's JSON, preferring the release's own bulletin over older related articles, which some pages list first. For each headline release, also read the main points of all its bulletins from their HTML (bulletins have no JSON), or the overview where a bulletin has no main points, as the labour market overview does.
+  - Send the data releases to Claude in the stories call: headline releases with their main points, the others with their title and calendar summary. Claude:
+    - lists the data releases each story draws on
+    - writes one line of figures for each headline release
+    - picks up to 3 notable releases, sparingly, with a line on why each matters
+  - The code keeps every headline release and the first 3 notable releases, and drops ids that weren't sent.
+  - Store the data releases shown and the stories' links to them.
+  - The stories page lists each story's bulletins first among its sources, and adds a Data section of the releases out since the last digest.
+  - Fetch politely, as for the feeds. A failing ONS request is recorded and skipped, and never fails the run; the release then links to its calendar page.
+  - Save trimmed fixtures: a calendar response, the CPI and labour market release pages, and their bulletins.
+
+  *Done when* tests cover matching headline releases (with the name variants), choosing the bulletin, reading the main points, the cap on notable releases and a failing ONS request, and Josh has approved a dry run that includes a headline release.
+
+- [ ] **13. Add the re-post ideas to the digest.** Split out of step 8 on 18 Dec. It follows step 7.
+  - Add the re-post ideas as section 2, after the status.
+  - The subject line adds the number of ideas, e.g. "ECO digest Tue 5 Jan: homepage stale (3 days), 5 re-post ideas".
+  - When the Pinecone index is behind WordPress, the digest says so.
+  - Give the function's role permission to read the OpenRouter and Pinecone keys in SSM.
+  - Measure a digest run with both Claude calls, and check it still fits the timeout with room to spare.
+  - Deploy.
+
+  *Done when* every point under **Done when** that concerns the digest holds.
 
 ## Reference
 
@@ -154,6 +184,15 @@ Each step ends on its completion criterion. Steps 2–9 run in order. Steps 10 a
 
 - The recency boost's formula (step 6).
 - Whether Pinecone's plan offers read-only keys (step 1).
+
+### ONS data releases (checked 16 Dec 2026)
+
+- **Release calendar:** `https://api.beta.ons.gov.uk/v1/search/releases`, with no key. `release-type=type-published` (or `type-upcoming`), `fromDate` and `toDate` (dates only), `limit` and `sort=release_date_asc` work. Each release has a `uri` such as `/releases/consumerpriceinflationuknovember2026`, a title, a summary and a `release_date` in UTC.
+- **Release page JSON:** `https://www.ons.gov.uk<uri>/data` lists the release's bulletins (or articles) under `related_documents`, and gives `next_release`. CPI has one bulletin; the labour market release has four, among them "Labour market overview, UK".
+- **Bulletins:** the `/data` JSON that bulletin pages used to have now returns 404. The HTML has a "1. Main points" section with the headline figures.
+- **Timing:** the ONS publishes market-sensitive releases (CPI, PPI, the labour market, GDP, retail sales, the public finances, the balance of payments) at 07:00 UK time, and the rest at 09:30. So the 07:30 digest can link that morning's headline release, even when the news feeds haven't covered it yet.
+- **Volume:** 285 releases from 1 Sep to 16 Dec 2026, about four a working day, more than half of them outside the headline list. Most headline releases also have a separate "time series" release, which is left out.
+- **Reuse:** ONS content is under the Open Government Licence. `www.ons.gov.uk` has no `robots.txt`.
 
 ## Progress notes
 
@@ -222,3 +261,48 @@ Each step ends on its completion criterion. Steps 2–9 run in order. Steps 10 a
   - Step 5: Josh reads the stories on two more days of news (the criterion is three): `uv run newsdesk stories --deployed` each day after the 07:30 digest.
   - Step 10: Josh moves the search API's keys to Parameter Store, as environment secrets, then builds and deploys its image from this branch.
   - Then step 6 (matching), test first, starting with the recency boost formula for Josh to approve.
+- 2026-12-16:
+  - **Deployed runs healthy.** 17 runs since 14 Dec 18:00, with no errors and all four alarms OK. The 15 and 16 Dec digests went out at 07:30. `Search-app-env` is unchanged since 14 Dec and still runs the February 2024 image.
+  - **No stories run on 15 Dec**, so step 5 still has one approved day.
+  - **Dry runs need `--since`.** By default `newsdesk stories` starts from the last digest. Run after 07:30, that's this morning's, which leaves only a few hours of news. To see what a digest would carry, pass the previous digest's time, e.g. `--since 2026-12-15T07:30`. The deployed digest isn't affected, because it makes its stories before it records itself.
+  - **Day 2 run** (10:52, `--since 2026-12-15T07:30`): 62 news items gave 11 stories in 59 seconds, using 7,955 input and 4,787 output tokens, about $0.14. Six were economics stories and five matched only a priority topic, three of them Devolved nations.
+  - **Josh's review of day 2:** "looks great". The priority stories were right: CPI first on the day of the new ONS figures, then pay. Josh asked for:
+    - more separation between each summary and its news items. Of three layouts tried, Josh chose more space plus italic news items, now in the stories template.
+    - links to the ONS bulletins behind stories, a section on new data releases, and one on the week's coming releases. Josh's decisions are in `DECISIONS.md` (16 Dec), and step 12 is new.
+  - **ONS checked** (see *Reference*): the release calendar API, release page JSON and bulletin HTML give all that step 12 needs.
+  - **Collect timing:** a collect stamps its news items with its run's start time, so the 07:30 digest includes the items its own collect finds. That's how today's 07:01 and 07:11 CPI reports made it in. The FT's 07:39 report on pay (15 Dec) missed that day's digest.
+
+  - **Step 12 built**, test first at the three seams Josh agreed (`data_releases`, `make_stories`, `render_stories`). It adds 25 tests: 13 for reading ONS, on responses saved on 15 and 16 Dec, and 12 for the stories. Two existing tests were updated for the new reply shape, and all 202 pass. The stories page now lists each story's bulletins first among its sources, and ends with a Data releases section.
+    - A live read of 15 Dec 07:30 to 16 Dec 13:00 took about 12 seconds for 10 releases. Two release pages list an older related article before the release's own bulletin, hence the preference for the release's own.
+    - **Dry run** (13:03, `--since 2026-12-15T07:30`): 70 news items and 10 data releases gave 9 stories in 80 seconds, with 11,104 input and 5,515 output tokens, about $0.17. The inflation story cites the CPI and PPI bulletins and gives core CPI from the main points. Claude picked 3 notable releases: trade by nation and region, private rent affordability, and business dynamism and productivity.
+  - **In brief layout:** of four layouts tried on the 13:03 page, Josh chose tags in a column of their own, with rows ruled. Each card's tags moved up into its top right corner (`DECISIONS.md`). 203 tests pass.
+  - **In brief options, for Josh to decide:** the 13:03 stories re-rendered with the brief split into priority topics and economics news, with the day's headline figures added, and with both (`newsdesk/local/stories-2026-12-16-1303-brief-options.html`). Splitting means the cards follow the same order and numbering. The figures need a short name for each headline release, as priority topics have tags.
+  - **For step 9:** the whole stories step took 80 seconds, against the function's 120-second timeout, and step 7 adds a second Claude call.
+
+  Next:
+  - Step 12: Josh reviews the 13:03 page. If approved, tick step 12.
+  - Step 5: day 3's run on 17 Dec, with `--since 2026-12-16T07:30`, for Josh to review.
+  - Step 10: as before.
+- 2026-12-18:
+  - **Deployed runs healthy.** The 17 and 18 Dec digests went out at 07:30, every collect ran on schedule, the function had no errors (longest run 11 seconds), and all four alarms are OK.
+  - **In brief, option 4.** Josh chose the split with the headline figures, and renamed "Growth Lab priorities" to "Priority topics", as the digest is shared with ECO (`DECISIONS.md`, 18 Dec, with the options compared). Built test first: the stories page groups the stories in brief and in detail, numbers them in that order, and ends the In brief list with New data. Each headline release now has a short tag in `headline_releases.yaml`. 4 tests added and 1 rewritten; all 207 pass.
+  - **Day 3 dry run** (10:09, `--since 2026-12-17T07:30`): 79 news items and 12 data releases gave 8 stories, 3 of them matching a priority topic, with 11,420 input and 6,088 output tokens, about $0.18. Retail sales was the headline release, with its figures under New data; Claude picked 3 notable releases. The run took 88 seconds, including the database copy and the ONS requests.
+  - **For step 9:** the stories step is now 80–90 seconds against the function's 120-second timeout, before step 7 adds a second Claude call.
+
+  - **Josh's review of the split:** the Bank of England's rate decision should be a priority topic, so interest rates joined the debt topic (*Debt and rates*). Josh also moved the news into the digest ahead of the re-post ideas, so colleagues can trial it first (`DECISIONS.md`, 18 Dec). Steps 8 and 9 now come before 6 and 7, and step 13 adds the re-post ideas later.
+  - **Step 8 built**, test first at the existing seams (`build_digest` with `render_html` and `render_text`, and `handler.run`). It adds 14 tests, and all 221 pass:
+    - A digest run makes the stories, then builds the digest with them. Any failure there is logged, and the digest goes out saying the news couldn't be summarised.
+    - The email gains the news in brief, the two groups of stories as cards and the data releases, in its HTML and text versions.
+    - Each card lists its story's 5 newest news items, then says how many more.
+    - The email's fonts now follow the 14 Dec decision.
+    - `ShownNews`, in `stories.py`, gives the stories page and the digest the same groups, numbers, tags and sources.
+  - **Step 9 prepared:** `template.yaml` lets the function call Claude in London and raises its timeout to 600 seconds. The Claude client allows two tries of 240 seconds each. `sam validate --lint` passes, and `package.sh` builds a 25 MB package with Claude's SDK. Nothing is deployed.
+  - **Dry-run digest** (`digest --deployed --dry-run --since 2026-12-17T07:30`): 79 news items gave 9 stories in about 80 seconds, for about $0.18. The rate decision now leads, tagged *Debt and rates*. The email is `newsdesk/local/digest-2026-12-18.html`.
+
+  - **Josh approved the dry-run digest** ("looks good"), asking for more space between the homepage map and the news, and a list of what's in the digest at the top. The digest now opens with its sections and their counts, each linked, and space and a hairline separate the homepage, the news and New on ECO. 2 tests added; all 223 pass. Step 8 is done.
+
+  Next:
+  - Step 9: Josh deploys, or asks an agent to. Commit first, so the deployed code matches the branch.
+  - Josh reviews the 18 Dec stories page (`newsdesk/local/stories-2026-12-18-1009.html`). Approval completes step 5 (its third day) and step 12 (a dry run with a headline release).
+  - Then step 6 (matching), test first, starting with the recency boost formula for Josh to approve.
+  - Step 10: Josh moves the search API's keys to Parameter Store and redeploys it.

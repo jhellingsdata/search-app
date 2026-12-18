@@ -2,6 +2,7 @@
 
 import io
 import json
+import re
 
 from botocore.exceptions import ClientError
 
@@ -143,3 +144,41 @@ class _FakeStream:
 
     def get_final_message(self):
         return self.message
+
+
+# Replies from Claude, for FakeClaude
+
+
+def news_text(request) -> str:
+    return request["messages"][0]["content"]
+
+
+def sent(request) -> dict[str, str]:
+    """The news items in a request to Claude: headline -> the id Claude refers to it by."""
+    return {m["headline"]: m["id"] for m in re.finditer(r"^(?P<id>n\d+) · .*\n(?P<headline>.+)$", news_text(request), re.M)}
+
+
+def sent_releases(request) -> dict[str, str]:
+    """The data releases in a request to Claude: title -> the id Claude refers to it by."""
+    return {m["title"]: m["id"] for m in re.finditer(r"^(?P<id>d\d+) · .*\n(?P<title>.+)$", news_text(request), re.M)}
+
+
+def story(headline, *items, economic=True, topic="none", opinion=False, summary="What happened, and why it matters.",
+          gist="The point, in one line.", releases=()):
+    return {"headline": headline, "gist": gist, "summary": summary, "news_items": list(items),
+            "data_releases": list(releases), "economic_angle": economic, "opinion": opinion, "priority_topic": topic}
+
+
+def replying(*stories, figures=None, notable=()):
+    """A reply naming news items by headline and data releases by title; the stand-in swaps in the
+    ids the request used. `figures` maps headline releases to their lines, `notable` lists
+    (title, why) pairs."""
+    def reply(request):
+        ids, release_ids = sent(request), sent_releases(request)
+        return {
+            "stories": [{**s, "news_items": [ids.get(h, h) for h in s["news_items"]],
+                         "data_releases": [release_ids.get(r, r) for r in s["data_releases"]]} for s in stories],
+            "headline_releases": [{"id": release_ids.get(r, r), "figures": line} for r, line in (figures or {}).items()],
+            "notable_releases": [{"id": release_ids.get(r, r), "why": why} for r, why in notable],
+        }
+    return reply
