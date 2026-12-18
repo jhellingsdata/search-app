@@ -1,6 +1,6 @@
 # Newsdesk P2: news and re-post ideas
 
-**Status:** in progress. Steps 1–4 are done, and the feed polling (8 feeds) is deployed. Steps 5 and 12 are built and waiting on Josh's review of the 18 Dec dry run. Step 8 (the news in the digest) is done, and step 9's deploy is next. The backend part of step 10 is done, and the search API's redeploy is waiting.
+**Status:** in progress. Steps 1–4 are done, and the feed polling (8 feeds) is deployed. Steps 5 and 12 are built and waiting on Josh's review of the 18 Dec dry run. Step 8 (the news in the digest) is done, and step 9 deployed it on 18 Dec: the 3-day watch starts on Monday 21 Dec. The backend part of step 10 is done, and the search API's redeploy is waiting.
 **Decisions:** `DECISIONS.md`, especially round 2 (23 Nov 2026) and 14 Dec 2026
 **Builds on:** [newsdesk-p1.md](newsdesk-p1.md). **Later phases:** [newsdesk-roadmap.md](newsdesk-roadmap.md)
 
@@ -110,7 +110,7 @@ Each step ends on its completion criterion. The order is steps 2–5 and 12, the
 
   *Done when* Josh has approved a dry-run digest built from live data.
 
-- [ ] **9. Deploy the news in the digest.** The template changes are made; the deploy waits on Josh.
+- [ ] **9. Deploy the news in the digest.** Deployed 18 Dec at 11:09 UTC; the 3-day watch starts with Monday's digest.
   - Give the function's role permission to call `anthropic.claude-opus-5-5` in eu-west-2.
   - Raise the timeout from 120 to 600 seconds. On 18 Dec the stories took 80–90 seconds, and the client allows two tries of 240 seconds each.
   - Log each digest's token use and cost.
@@ -301,8 +301,11 @@ Each step ends on its completion criterion. The order is steps 2–5 and 12, the
 
   - **Josh approved the dry-run digest** ("looks good"), asking for more space between the homepage map and the news, and a list of what's in the digest at the top. The digest now opens with its sections and their counts, each linked, and space and a hairline separate the homepage, the news and New on ECO. 2 tests added; all 223 pass. Step 8 is done.
 
+  - **Step 9 deployed**, at Josh's request, from commit `7547df7`. The change set held only the function's new code, its 600-second timeout and its permission to call Claude, besides copied metadata; the stack update finished at 11:09 UTC.
+  - **Test digest** sent at Josh's request (invoked at 11:09 UTC, `{"run": "digest"}`): 11 news items since that morning's 07:30 digest gave 4 stories, using 5,095 input and 2,011 output tokens, about $0.07. The run took 45 seconds, used 224 MB of its 512 MB, and logged no errors or warnings. It went to both recipients, and it counts as the last digest, so Monday's covers the news since 11:10 on Friday.
+
   Next:
-  - Step 9: Josh deploys, or asks an agent to. Commit first, so the deployed code matches the branch.
+  - Step 9: watch the 07:30 digests on 21–23 Dec in the logs (stories, tokens, cost, duration), and get Josh's verdict on each.
   - Josh reviews the 18 Dec stories page (`newsdesk/local/stories-2026-12-18-1009.html`). Approval completes step 5 (its third day) and step 12 (a dry run with a headline release).
   - Then step 6 (matching), test first, starting with the recency boost formula for Josh to approve.
   - Step 10: Josh moves the search API's keys to Parameter Store and redeploys it.
